@@ -47,7 +47,7 @@ function card(pal, whole) {
         const x = range(347, 419)
         bark(c, 384, 895, 266, Math.atan((x - 384) / 266), 24)
         for (let j = 0; j < 9; j++)
-          branch(x, 646 + range(-22, 55), (j - 4) * 0.281, range(157, 218), range(8, 16), 3)
+          branch(x, 646 + range(-22, 55), (j - 4) * 0.281, range(124, 161), range(8, 16), 3)
       } else {
         for (let i = -1; i <= 1; i++) branch(192, 285, i * 0.94, 65, 3.1, 3)
         leaves(c, 192, 209, 63, pal, 156)
@@ -56,8 +56,9 @@ function card(pal, whole) {
     true,
   )
   mat.emissiveMap = mat.map
-  mat.emissive.set(0x686158)
-  mat.alphaTest = 0.41
+  mat.emissive.set(whole?0x0a0e14:0x14202d)
+  mat.alphaTest = .49
+  mat.color.set(whole?0x546778:0xadbaad)
   return mat
 }
 const leafCards = [card(greens, false), card(rust, false), card(dark, false)]

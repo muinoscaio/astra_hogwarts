@@ -1,3 +1,4 @@
+import {ferryLanding} from './landing.js'
 import {night,illumination,lightVolume,moon,timeControl} from './night.js'
 import {reflections} from './loch.js'
 import {buildClearance} from './clearance.js'
@@ -65,6 +66,7 @@ async function run() {
   interior()
   buildGrand()
   grounds()
+  ferryLanding()
   buildClearance(batches)
   finishLights()
   lightRooms()
@@ -89,8 +91,8 @@ async function run() {
     const lake=camera.userData.lake
     if(lake){
       const mobile=camera.aspect<1
-      p.set(55,-27.2,88)
-      camera.rotation.set(mobile?.329:.287,.534,0,'YXZ')
+      p.set(67,-28.64,94.5)
+      camera.rotation.set(mobile?.318:.301,mobile?.706:.608,0,'YXZ')
     }
     const view = [
       p.x,
@@ -149,6 +151,11 @@ async function run() {
     if (cellar || archive || need) warm.intensity = cellar && Math.abs(p.x) < 12 ? 33 : 20
     for (const mesh of batches) {
       const a = mesh.userData.area
+      if(a==='lakeshore'){mesh.visible=lake||air||(!inside&&p.z>20&&p.z<98);continue}
+      if(lake){
+        mesh.visible=['cliffs','gate','castle','bridge','clockShell','eastern','western','wing-1','wing1'].includes(a)
+        continue
+      }
       if (a === 'archive') {
         mesh.visible = archive || (inside && p.x < -32 && p.y >= 14 && p.y < 17.5)
         continue
@@ -240,7 +247,14 @@ async function run() {
     else scene.fog.density = p.z > 97 ? 0.00384 : 0.0048
     illumination(sun,ambient,warm,inside,indoors,cellar)
     if(night.value) scene.fog.density=inside||indoors?.011:lake?.0044:.00397
-    if(lake)warm.intensity=0
+    if(lake){
+      warm.intensity=0
+      sun.position.set(-82,110,39)
+      sun.target.position.set(0,0,0)
+      sun.target.updateMatrixWorld()
+      renderer.shadowMap.hasCastle=false
+      if(night.value)ambient.intensity=.657
+    }
     for (const fn of frames) fn(t, camera)
     const outsideZone = p.z > 95
     if (

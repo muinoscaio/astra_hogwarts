@@ -67,10 +67,10 @@ function landscape() {
   for (let i = 0; i < 215; i++) {
     const x = range(-74, 74),
       z = range(24, 38),
-      Y = -5 - (z - 24) * 1.12 + range(-3, 2),
+      Y = -5 - (z - 24) * 1.12 + range(-3, .41),
       h = range(2, 10)
     if (Math.abs(x) < 9 || Math.abs(x) > 60) continue
-    distant(x, Y, z, h * 1.37, i)
+    distant(x, Y-2.1, z, h * 1.21, i)
   }
   group('castle')
 }
@@ -123,6 +123,16 @@ function tower(x, z, r, h, cap, base = -5, style = 0) {
         rand() > 0.48 ? 1 : 0,
         false,
       )
+    }
+    if(r>=3 && h>18){
+      const u=(j+.5)*2*PI/count, sn=Math.sin(u), cs=Math.cos(u)
+      const R=r+.146
+      box(trim,x+sn*R,h-1.18,z+cs*R,.334,2.244,.317,u)
+      cyl(trim,x+sn*R,h-2.46,z+cs*R,.056,.714,.245,9)
+      if(j%2===0){
+        cyl(roof,x+sn*R,h+1.86,z+cs*R,.543,4.27,.023,12)
+        ball(gold,x+sn*R,h+4.025,z+cs*R,.119)
+      }
     }
     if (r > 4) {
       box(trim, x + s * (r + 0.08), h - 1.1, z + c * (r + 0.08), 0.38, 1.7, 0.55, a)
@@ -187,11 +197,21 @@ function skyline() {
   for (let s of both) {
     box(wall, 35 * s, 15.8, 5, 38, 3.6, 38)
     box(roof, 35 * s, 17.54, 5, 39, 0.58, 39)
+    for(const level of [.18,6.94,13.82,17.2]){
+      box(trim,35*s,level,24.467,37.86,.311,.425)
+      box(stone,35*s,level-.285,24.391,37.86,.217,.245)
+    }
     for (let j = 0; j < 19; j++) box(trim, s * (16 + j * 2), 18.18, 24, 1.16, 1.44, 0.72)
     for (let j = 0; j < 8; j++) {
       const x = s * (18.5 + j * 4.72)
       for (let k of [3.5, 10.6, 15.8])
         windowAt(x, k, 24.39, 1.55, k === 15.8 ? 2.4 : 4.68, 0, rand() < 0.56 ? 0 : 1)
+      for(const y of [1.16,8.26]){
+       arch(x,y,24.432,2.34,3.269,1.848,0,.154,.248,trim)
+       box(iron,x,y+1.844,24.48,.053,3.697,.086)
+       box(iron,x,y+2.67,24.48,1.53,.061,.075)
+       if(y>2)ring(trim,x,14.522,24.384,.297,.075)
+      }
       const b = x - s * 2.3
       box(trim, b, 6.4, 24.64, 0.8, 19.5, 1.1)
       for (let y of [3, 9, 15]) box(trim, b, y, 24.64, 1.12, 0.35, 1.34)
@@ -202,7 +222,7 @@ function skyline() {
     tower(s * 16, 22, 3.85, 21, 13, 14)
     tower(s * 16, 24.95, 2.78, 14, 0, -5, 1)
   }
-  // Astronomy Tower e plataforma aberta
+  // Astronomy Tower and open observation deck
   spire(37, -26, 8.6, 52, 16)
   const X = 37,
     Z = -26,
@@ -301,6 +321,7 @@ function bridge() {
   group('bridge')
   stop('Stone Bridge', 0, 0, 86, 0, 0.219, 'Outdoors')
   box(floor, 0, -0.46, 60, 9.6, 0.92, 76)
+  box(rocky,0,-17.68,99,13.32,33.64,7.29)
   for (let s of both) {
     box(stone, 4.5 * s, 0.39, 60, 0.72, 0.87, 76)
     box(trim, 4.5 * s, 0.91, 60, 0.89, 0.19, 76)
@@ -316,6 +337,8 @@ function bridge() {
       pool(x * 0.92, 0, z, 6.4, 6.4)
       if (i < 6) {
         arch(x, -34, z + 6, 12, 23, 9.8, PI / 2, 1.3, 1.3, stone)
+        arch(x+s*.42,-34,z+6,10.9,22.97,9.13,PI/2,.386,.75,trim)
+        for(const h of [-1.36,-10.99])box(trim,x,h,z,2.03,.521,3.93)
         box(stone, x, -17, z, 1.56, 33.5, 3.82)
       }
     }

@@ -1,3 +1,4 @@
+import { workbench } from './mist.js'
 import { campusRooms, vestibule, clockGallery } from './campus.js'
 import { chalkboard, nave, chamber, cauldron, staircaseTrim, goblet } from './architecture.js'
 import { soft, runner, finish, prop, brass, turned, column, tex, lathe, walnut } from './craft.js'
@@ -367,16 +368,7 @@ function pot(x, y, z) {
 }
 function brew(x, y, z) {
   cauldron(x, y, z)
-  cyl(bright(0x71e6ab), x, y + 0.754, z, 0.42, 0.012)
-  glow(x, y + 0.84, z, 1.46, 0x53ffae, 0.54)
-  for (let k = 0; k < 6; k++)
-    ball(
-      bright(0x9cfbd9),
-      x + range(-0.25, 0.25),
-      y + range(0.8, 1.53),
-      z + range(-0.25, 0.25),
-      range(0.02, 0.05),
-    )
+  workbench(x, y, z)
 }
 function orrery(x, y, z) {
   cyl(wood, x, y + 0.58, z, 0.5, 1.16, 0.31)
@@ -588,32 +580,6 @@ function room(name, kind, x, y, z, w, d, s, k) {
           }
         } else if (kind === 'brew') {
           brew(X, y + 1, U)
-          const journal = art(
-            canvas(256, 192, (c) => {
-              c.fillStyle = '#e6cea1'
-              c.fillRect(0, 0, 256, 192)
-              c.fillStyle = '#68461f'
-              c.font = 'italic 20px Garamond'
-              c.fillText('Notes', 16, 30)
-              for (let n = 0; n < 8; n++)
-                for (let w = 0; w < 11; w++)
-                  c.fillRect(15 + w * 19, 47 + n * 16 + rand() * 3, range(6, 18), 2)
-            }),
-            true,
-          )
-          panel(journal, X - 0.971, y + 1.018, U, 0.796, 0.542, 0.185, 1, -PI / 2)
-          cyl(brass, X - 0.971, y + 1.064, U - 0.346, 0.06, 0.128)
-          beam(cream, [X - 0.971, y + 1.103, U - 0.346], [X - 1.23, y + 1.573, U - 0.39], 0.028)
-          for (let j = 0; j < 4; j++) {
-            let m = [0x4e9191, 0x742943, 0xab7634, 0x487343][j],
-              b = X + 0.87 + rand() * 0.53,
-              c = U + range(-0.53, 0.53)
-            ball(m, b, y + 1.16, c, 0.128, 0.18, 0.128)
-            cyl(m, b, y + 1.38, c, 0.062, 0.18)
-            cyl(brass, b, y + 1.425, c, 0.072, 0.029)
-            cyl(wood, b, y + 1.481, c, 0.046, 0.059)
-            box(0xe6c394, b, y + 1.161, c + s * 0.122, 0.121, 0.107, 0.012)
-          }
         } else {
           for (let j of sides) {
             soft(0x623225, X + j * 0.69, y + 1.048, U, 0.724, 0.093, 0.538, 0.031, 0.13)

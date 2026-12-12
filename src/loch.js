@@ -34,28 +34,28 @@ vec3 evening(vec3 d){
 }
 vec3 moonlight(vec3 d){
  float md=length(d-lunar),height=clamp(d.y,0.,1.);
- float veil=exp(-2.9*md);
+ float veil=exp(-3.56*md);
  vec2 wind=vec2(.0036,-.00065)*time;
  vec2 uv=d.xz/(height+.175)*3.3+wind;
  vec3 realCloud=texture2D(sky,vec2(atan(d.x,-d.z)/6.283185+.713+time*.00003,.51+asin(height)*.32)).rgb;
  float density=fbm(uv*1.43)+.18*(realCloud.r-.44);
  float cloud=smoothstep(.397,.667,density)*smoothstep(.063,.24,md);
- float silver=exp(-abs(density-.485)*23.)*smoothstep(.043,.245,md);
- vec3 skyColor=mix(vec3(.077,.135,.212),vec3(.005,.014,.041),pow(height,.45));
- skyColor+=vec3(.106,.18,.29)*veil;
+ float silver=exp(-abs(density-.495)*32.)*smoothstep(.043,.245,md);
+ vec3 skyColor=mix(vec3(.060,.116,.161),vec3(.002,.008,.024),pow(height,.45));
+ skyColor+=vec3(.076,.14,.217)*veil;
  vec2 starUV=d.xz*450./(height+.58);
  float prob=texNoise(floor(starUV)*3.);
  float star=smoothstep(.982,1.,prob)*(1.-smoothstep(.01,.231,length(fract(starUV)-.5)));
- skyColor+=vec3(.59,.76,.95)*star*smoothstep(.12,.44,height);
+ skyColor+=vec3(.28,.39,.59)*star*smoothstep(.12,.44,height);
  float mass=fbm(uv*2.92+3.);
- vec3 shadow=(.6+mass)*vec3(.011,.024,.052)+veil*vec3(.065,.102,.205);
+ vec3 shadow=(.6+mass)*vec3(.006,.016,.042)+veil*vec3(.021,.054,.101);
  vec3 result=mix(skyColor,shadow,cloud*.94);
  result+=vec3(.22,.327,.56)*(realCloud.r*.42+silver*.44+cloud*.33)*veil;
- result+=vec3(.58,.73,.97)*(.112*exp(-6.7*md)+.345*exp(-18.*md)+.47*exp(-48.*md));
+ result+=vec3(.65,.81,1.)*(.089*exp(-6.7*md)+.23*exp(-18.*md)+.34*exp(-48.*md));
  float disc=1.-smoothstep(.0285,.0308,md);
  vec2 face=vec2(dot(d,vec3(-lunar.z,0.,lunar.x)),d.y-lunar.y);
  float craters=fbm(face*128.+4.);
- result=mix(result,vec3(2.37,2.73,3.18)*(.36+craters*craters*2.),disc);
+ result=mix(result,vec3(1.68,1.84,1.99)*(.18+craters*craters*2.26),disc);
  return mix(result,vec3(.042,.081,.143),.67*exp(-height*8.));
 }
 `
@@ -73,7 +73,7 @@ export function firmament(){
     varying vec3 v;
     void main(){
       vec3 d=normalize(v);
-      gl_FragColor=vec4(night>.5?moonlight(d):evening(d),1.);
+      gl_FragColor=vec4(night>.5?moonlight(d)*.79:evening(d),1.);
       #include <colorspace_fragment>
     }`
  }))

@@ -1,3 +1,4 @@
+import { laboratory, bottle } from './mist.js'
 import { finish, tex, lathe } from './craft.js'
 import { gateAction } from './spells.js'
 import {
@@ -37,12 +38,7 @@ const tasks = [
     'Have breakfast and read the letter',
     'Your owl brought a note. “The feather for your first lesson is on the desk by the door.”',
   ],
-  [
-    '08:30',
-    'Charms',
-    'Levitate the feather',
-    'The feather is floating. Try again and watch the tip.',
-  ],
+  ['08:30', 'Charms', 'Levitate the feather', 'The feather is floating. Try again and watch the tip.'],
   [
     '10:00',
     'Transfiguration',
@@ -62,12 +58,7 @@ const tasks = [
     'Read the book of passages',
     '“The portrait between the windows takes you to the place named on its plaque.”',
   ],
-  [
-    '17:00',
-    'Room of Requirement',
-    'Ask for a place to study',
-    'Shelves of books appear around you.',
-  ],
+  ['17:00', 'Room of Requirement', 'Ask for a place to study', 'Shelves of books appear around you.'],
   ['19:00', 'Astronomy Tower', 'Watch the sky', 'The first stars appear above the castle.'],
   ['21:00', 'Dormitory · Gryffindor', 'Rest', 'You draw the curtains. Lessons start early tomorrow.'],
 ]
@@ -287,6 +278,7 @@ export function roomLife(name, kind, x, y, z, w, s, k, pot, shelf) {
           }
       }
   }
+  if (kind === 'brew') laboratory(x, y, z, w, () => spells.get(name))
   if (kind === 'brew' || kind === 'kitchen') {
     const labels = ['Asphodel', 'Mandrake', 'Valerian', 'Wormwood', 'Dittany', 'Mugwort'].map(
       (text, i) =>
@@ -315,25 +307,28 @@ export function roomLife(name, kind, x, y, z, w, s, k, pot, shelf) {
         for (let l = 0; l < 20; l++) {
           const b = z - 5.8 + l * 0.61
           const h = range(0.42, 0.66)
-          lathe(
-            [0x457171, 0x6c3124, 0xa67445, 0x4b5c43][(l + j) % 4],
-            X,
-            H + 0.067,
-            b,
-            [
-              [0.121, 0],
-              [0.166, 0.12],
-              [0.169, 0.62],
-              [0.098, 0.75],
-              [0.081, 0.91],
-              [0.11, 0.93],
-              [0.11, 1],
-            ],
-            1,
-            h,
-            10,
-          )
-          cyl(wood, X, H + h + 0.092, b, 0.084, 0.065)
+          if (kind === 'brew') bottle(X, H + 0.067, b, h, l + j)
+          else {
+            lathe(
+              [0x457171, 0x6c3124, 0xa67445, 0x4b5c43][(l + j) % 4],
+              X,
+              H + 0.067,
+              b,
+              [
+                [0.121, 0],
+                [0.166, 0.12],
+                [0.169, 0.62],
+                [0.098, 0.75],
+                [0.081, 0.91],
+                [0.11, 0.93],
+                [0.11, 1],
+              ],
+              1,
+              h,
+              10,
+            )
+            cyl(wood, X, H + h + 0.092, b, 0.084, 0.065)
+          }
           panel(labels[(l + 3 * j) % 6], X - a * 0.177, H + 0.284, b, 0.224, 0.168, (-a * PI) / 2)
         }
       }
@@ -387,15 +382,6 @@ export function roomLife(name, kind, x, y, z, w, s, k, pot, shelf) {
               m.scale.y *= 0.55
             },
           )
-        }
-      if (name === 'Potions')
-        for (let n = 0; n < 9; n++) {
-          fx(name, X, y + 1.82, Z, new T.SphereGeometry(0.073, 7, 5), 0xd386fa, (m, t, u) => {
-            const v = (t * 0.43 + n * 0.29) % 1
-            m.visible = u > 0
-            m.position.set(X + 0.27 * Math.cos(t + n), y + 1.8 + v * 1.52, Z + 0.23 * Math.sin(t + n))
-            m.scale.setScalar(1 - v)
-          })
         }
     }
 }
