@@ -74,12 +74,3 @@ Run `node match-test.mjs` for the match simulation and `node flight-test.mjs` fo
 | `npm run test:game` | Takeoff, a complete match and landing |
 | `node dorm-check.mjs` | Dormitory exits in all four houses |
 | `node theme-check.mjs` | Offline playback and music changes |
-
-## Credits
-
-[Hogwarts After Dark](https://www.callmesensei.app/experiments/hogwarts-after-dark) served as a visual reference for moonlight, window light and atmosphere. The [castle guide](CASTLE.md) explains the architectural references, the routes and where this interpretation takes liberties. Some towers are exterior scenery. The project has no official affiliation with the Harry Potter rights holders.
-
-- [Characters and hair](assets/students/CREDITOS.md) · [Paintings](assets/art/CREDITOS.md) · [Materials and furnishings](assets/decor/CREDITOS.md) · [Original music](music/CREDITOS.md)
-- [Poly Haven](https://polyhaven.com/license) provided the CC0 [sky](https://polyhaven.com/a/kloppenheim_06_puresky), [stone blocks](https://polyhaven.com/a/medieval_blocks_03), [wall slates](https://polyhaven.com/a/castle_wall_slates), [roof](https://polyhaven.com/a/roof_slates_02), [paving](https://polyhaven.com/a/cobblestone_floor_02), [wood](https://polyhaven.com/a/brown_planks_05) and [rock](https://polyhaven.com/a/rock_face_04) textures.
-- Rode raaf and Tom-L created the [heraldic lion](https://commons.wikimedia.org/wiki/File:Heraldic_Lion_Rampant_-_Or.svg), released under CC0.
-- The built HTML includes the Three.js MIT license and the SIL Open Font License notices for Cinzel, EB Garamond and Manrope.
