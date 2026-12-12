@@ -280,7 +280,8 @@ export function finishLights() {
       s.position.set(g.x, g.y, g.z).lerp(p, Math.min(0.45, (g.size * 0.092) / Math.sqrt(dist)))
       s.scale.setScalar(g.size * (1 + 0.04 * Math.sin(t * 4.2 + g.x * 2.7 + g.z)))
       s.material.color.set(g.color)
-      s.material.opacity = g.opacity * (camera.userData.lake ? 0.69 : g.region==='lakeshore'?.29:.48)
+      s.material.opacity =
+        g.opacity * (camera.userData.lake ? 0.69 : g.region === 'lakeshore' ? 0.29 : 0.48)
     }
     while (i < pool.length) pool[i++].visible = false
     let n = 0

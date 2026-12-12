@@ -6,7 +6,9 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 try {
-  const p = await browser.newPage({ viewport: { width: Number(process.env.WIDTH)||1248, height: Number(process.env.HEIGHT)||702 } })
+  const p = await browser.newPage({
+    viewport: { width: Number(process.env.WIDTH) || 1248, height: Number(process.env.HEIGHT) || 702 },
+  })
   p.on('pageerror', console.error)
   p.on('console', (m) => console.log(m.text().slice(0, 720)))
   let out = await build({
@@ -59,22 +61,27 @@ try {
     lake: { lake: true },
     dusk: { lake: true, dusk: true },
     vista: { sky: true },
-    lakeStairs:{sky:true,x:28.4,y:16.31,z:66.52,yaw:-.053,pitch:-.879},
-    ferry:{sky:true,x:28.4,y:16.31,z:66.52,yaw:-.053,pitch:-.879,dusk:true},
-    terrace:{sky:true,x:32,y:18,z:84,yaw:.218,pitch:-.495},
-    skyline:{sky:true,x:58,y:18,z:94,yaw:.489,pitch:-.016},
-    aerial:{sky:true,x:77,y:43,z:106,yaw:.576,pitch:-.211,dusk:true},
-    ramparts:{sky:true,x:94,y:37,z:82,yaw:.811,pitch:-.271},
-    rear:{sky:true,x:-84,y:47,z:-83,yaw:-2.313,pitch:-.32},
-    cliffs:{sky:true,x:21,y:12,z:79,yaw:.098,pitch:-.181},
-    trestle:{sky:true,x:-76.2,y:9.31,z:29.4,yaw:.045,pitch:-.437},
-    timbers:{sky:true,x:-76.2,y:9.31,z:29.4,yaw:.045,pitch:-.437,dusk:true},
-    dock:'Boathouse',
-    stairtop:'Boathouse Steps',
-    gatehouse:{x:9.25,y:0,z:18.234,yaw:Math.PI,pitch:.218},
-    cairn:{x:9.25,y:-3.55386363636,z:31.85,yaw:-Math.PI/2,pitch:-.22},
-    mooring:{x:49.86,y:-31.274,z:50.13,yaw:.645,pitch:.509},
-    landing:{x:11.65,y:-31.274*114/176,z:40.15,yaw:-.9,pitch:.448},
+    lakeStairs: { sky: true, x: 28.4, y: 16.31, z: 66.52, yaw: -0.053, pitch: -0.879 },
+    ferry: { sky: true, x: 28.4, y: 16.31, z: 66.52, yaw: -0.053, pitch: -0.879, dusk: true },
+    terrace: { sky: true, x: 32, y: 18, z: 84, yaw: 0.218, pitch: -0.495 },
+    skyline: { sky: true, x: 58, y: 18, z: 94, yaw: 0.489, pitch: -0.016 },
+    aerial: { sky: true, x: 77, y: 43, z: 106, yaw: 0.576, pitch: -0.211, dusk: true },
+    ramparts: { sky: true, x: 94, y: 37, z: 82, yaw: 0.811, pitch: -0.271 },
+    rear: { sky: true, x: -84, y: 47, z: -83, yaw: -2.313, pitch: -0.32 },
+    cliffs: { sky: true, x: 21, y: 12, z: 79, yaw: 0.098, pitch: -0.181 },
+    trestle: { sky: true, x: -76.2, y: 9.31, z: 29.4, yaw: 0.045, pitch: -0.437 },
+    timbers: { sky: true, x: -76.2, y: 9.31, z: 29.4, yaw: 0.045, pitch: -0.437, dusk: true },
+    dock: 'Boathouse',
+    berth: { x: 37.32, y: -31.274, z: 39.95, yaw: 0.009, pitch: -0.03 },
+    loft: { x: 33.019, y: -31.274, z: 40.08, yaw: -1.311, pitch: 0.037 },
+    ramp: { sky: true, x: 24, y: 18.6, z: 63.6, yaw: -0.142, pitch: -0.785, dusk: true },
+    hill: { sky: true, x: -82, y: 27, z: 55, yaw: -0.879, pitch: -0.194, dusk: true },
+    causeway: { sky: true, x: 62, y: 15.7, z: 102, yaw: 0.515, pitch: -0.022, dusk: true },
+    stairtop: 'Boathouse Steps',
+    gatehouse: { x: 9.25, y: 0, z: 18.234, yaw: Math.PI, pitch: 0.218 },
+    cairn: { x: 9.25, y: -3.55386363636, z: 31.85, yaw: -Math.PI / 2, pitch: -0.22 },
+    mooring: { x: 49.86, y: -31.274, z: 50.13, yaw: 0.645, pitch: 0.509 },
+    landing: { x: 11.65, y: (-31.274 * 114) / 176, z: 40.15, yaw: -0.9, pitch: 0.448 },
     arcade: { x: 17.5, y: 0, z: 5, yaw: -Math.PI / 2, pitch: 0.06 },
     viaduct: { x: 1.3, y: 0, z: 69, yaw: 0.028, pitch: 0.298 },
     westhall: { x: -18.21, y: 0, z: 5, yaw: Math.PI / 2, pitch: 0.083 },
@@ -135,7 +142,7 @@ try {
         document.getElementById('hour').click()
       if (n?.sky) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }))
       else if (!n.lake) window.visit(n)
-      if (n.sky&&n.x!==undefined)window.place(n)
+      if (n.sky && n.x !== undefined) window.place(n)
       document.body.classList.add('moving')
       if (n.z === -42.62) {
         document.getElementById('portal').click()
@@ -143,7 +150,7 @@ try {
       }
       window.draw()
     }, cases[id])
-    await p.screenshot({ path: '/tmp/' + id + '8.jpg', quality: 93, timeout: 120000 })
+    await p.screenshot({ path: '/tmp/' + id + '9.jpg', quality: 93, timeout: 120000 })
     console.log(id)
   }
 } finally {

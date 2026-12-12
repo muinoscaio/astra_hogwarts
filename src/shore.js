@@ -77,8 +77,8 @@ export function shore() {
         sin(x * 1.62 + v * 9) * 0.29 +
         rand() * 0.54
       const id = j * (cols + 1) + i
-      pos.setXYZ(id, x, y, z)
-      if (j < 6 || j > 24 || (i + j) % 3 || rand() > 0.116 || x < 55) continue
+      pos.setXYZ(id, x, x < 57 && z >= 31 ? Math.min(-33.85, y) : y, z)
+      if (j < 6 || j > 24 || (i + j) % 3 || rand() > 0.116 || x < 56.8) continue
       const h = 4.2 + 6.88 * rand(),
         a = rand() * PI
       for (let s = 0; s < 2; s++)

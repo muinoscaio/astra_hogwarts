@@ -1,6 +1,6 @@
-import {westFront} from './west-front.js'
-import {lakeElevation} from './stonework.js'
-import {escarpment} from './escarpment.js'
+import { westFront } from './west-front.js'
+import { lakeElevation } from './stonework.js'
+import { escarpment } from './escarpment.js'
 import { shore } from './shore.js'
 import { ferryLanding } from './landing.js'
 import { night, illumination, lightVolume, moon, timeControl } from './night.js'
@@ -175,7 +175,7 @@ async function run() {
       ((p.z < 22 && Math.abs(p.x) > 15) || p.z < -9) && p.y < 32 ? (inside ? 12 : 26) : 2.4
     const inWing = !air && !annex && Math.abs(p.x) > 16 && p.y < 17 && p.z < 24
     const indoors = cellar || crossing || (inWing && (p.z < 1.8 || p.z > 8.2 || p.y > 7))
-    if (annex || (p.z>22&&p.y<1)) warm.intensity = 1.14
+    if (annex || (p.z > 22 && p.y < 1)) warm.intensity = 1.14
     if (cellar || archive || need) warm.intensity = cellar && Math.abs(p.x) < 12 ? 33 : 20
     const inDiningHall = !air && !cellar && p.z < -15.82 && Math.abs(p.x) < 11 && p.y < 14
     const inMatch = document.body.classList.contains('match')

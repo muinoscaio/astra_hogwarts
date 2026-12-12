@@ -6,7 +6,7 @@ Click the lake view to enter the Entrance Hall. The Great Hall is straight ahead
 
 ## Find your bearings
 
-**Boathouse Steps.** Stand in the Viaduct Courtyard facing the stone bridge. Take the smaller arch on your left, under the Boathouse sign. Six flights wind down the hillside to a boardwalk. Turn right on either of the two wooden piers to get close to the boats. Retrace your steps to return. Press **M → Ground Floor** to travel to either end.
+**Boathouse Steps.** Stand in the Viaduct Courtyard facing the stone bridge. Take the smaller arch on your left, under the Boathouse sign. Six flights wind down the hillside to a boardwalk. Enter any of the five arches to see the boats in their cradles. On the boardwalk, take either wooden pier out over the lake. Retrace your steps to return. Press **M → Ground Floor** to travel to either end.
 
 The [Hogwarts 4D study of the boathouse stairs](https://hogwarts4d.home.blog/2021/08/05/gof-boathouse-stairs/) informed the link to the courtyard, the changes of direction and the lit landings. The route and scale were designed for this game. The [viaduct courtyard study](https://hogwarts4d.home.blog/2021/06/25/gof-viaduct-courtyard-area/) informed the proportions of the stonework and windows.
 

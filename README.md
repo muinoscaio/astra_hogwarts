@@ -8,7 +8,11 @@ Arrive by the lake after dark. Click to enter the Entrance Hall, then walk strai
 
 Astra Hogwarts is an unofficial, single-player fan project built with Three.js. The map connects 79 destinations across the castle and grounds. Pick a house and follow nine activities in the student journal, explore at your own pace, or play a three-a-side Quidditch match.
 
-The smaller east arch in the Viaduct Courtyard leads to the boathouse. Descend all 176 steps to either pier, or open **M → Ground Floor → Boathouse**. The Wooden Bridge by the Clock Tower leads west to the Stone Circle.
+The smaller east arch in the Viaduct Courtyard leads to the boathouse. Descend the 176 steps and walk through the boat shed to the piers, or open **M → Ground Floor → Boathouse**. The Wooden Bridge by the Clock Tower leads west to the Stone Circle.
+
+| Boathouse Steps | Wooden Bridge |
+| --- | --- |
+| ![Stone flights winding down to the lake](docs/boathouse-steps.jpg) | ![The covered bridge with its stone piers and oak arches](docs/wooden-bridge.jpg) |
 
 ## Inside the castle
 
@@ -65,7 +69,7 @@ Run `node match-test.mjs` for the match simulation and `node flight-test.mjs` fo
 
 | Command | Coverage |
 | --- | --- |
-| `npm test` | Destinations, walking routes, staircases, map and journal |
+| `npm test` | Destinations, walking routes, stairs, bridge foundations, sightlines, map and journal |
 | `npm run smoke` | Desktop and touch controls |
 | `npm run test:game` | Takeoff, a complete match and landing |
 | `node dorm-check.mjs` | Dormitory exits in all four houses |

@@ -183,6 +183,8 @@ window.check=()=>{
   await p.screenshot({ path: '/tmp/atlas.jpg' })
   await p.getByRole('button', { name: 'Ground Floor', exact: true }).click()
   for (let [l, s] of [
+    ['Boathouse Steps', 'steps-qa'],
+    ['Boathouse', 'quay-qa'],
     ['Great Hall', 'hall'],
     ['Clock Tower', 'time4'],
     ['Library', 'library'],
