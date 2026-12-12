@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.work/
+previa/
+Hogwarts.html
+*.zip
+music/*.m4a
+music/Luzes-do-lago.mp3
+music/score.py
+.env*
+.DS_Store
+inspect.mjs

@@ -1,0 +1,24 @@
+{
+  "name": "astra-hogwarts",
+  "version": "1.0.0",
+  "description": "An unofficial, explorable school of magic built in Three.js",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "node build.mjs",
+    "smoke": "node shot.mjs",
+    "test:game": "node game-check.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/manrope": "^5.3.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6"
+  }
+}
