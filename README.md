@@ -10,17 +10,21 @@ Astra Hogwarts is an unofficial, single-player fan project built with Three.js. 
 
 The smaller east arch in the Viaduct Courtyard leads to the boathouse. Descend the 176 steps and walk through the boat shed to the piers, or open **M → Ground Floor → Boathouse**. The Wooden Bridge by the Clock Tower leads west to the Stone Circle.
 
-| Boathouse Steps | Wooden Bridge |
+## Free flight
+
+Press **T** to start over the bridge, **Space** to climb and **C** to dive. Try a pass between the viaduct piers, then climb past the spires. The free-flight controls have no fixed altitude ceiling. Press **R** over a clear walking surface to land.
+
+| Under the viaduct | Above the towers |
 | --- | --- |
-| ![Stone flights winding down to the lake](docs/boathouse-steps.jpg) | ![The covered bridge with its stone piers and oak arches](docs/wooden-bridge.jpg) |
+| ![A clear route through a stone arch](docs/viaduct.jpg) | ![Looking down on the castle from 125 metres](docs/above.jpg) |
+| **North elevation** | **Quidditch pitch** |
+| ![Windows overlooking the lake](docs/north.jpg) | ![The house stands and goal hoops](docs/pitch.jpg) |
 
 ## Inside the castle
 
-| Viaduct Courtyard | The East Wing |
+| Great Hall | The East Wing |
 | --- | --- |
-| ![Rose window and lanterns seen from the courtyard](docs/courtyard.jpg) | ![Students walking under the vaulted ceiling](docs/east-wing.jpg) |
-| **Potions** | **Grand Staircase** |
-| ![Bottles, books and steaming cauldrons](docs/potions.jpg) | ![Moving steps and a passing ghost](docs/grand-staircase.jpg) |
+| ![Tables and house banners in the Great Hall](docs/great-hall.jpg) | ![Students walking under the vaulted ceiling](docs/east-wing.jpg) |
 
 ## Controls
 
@@ -69,7 +73,7 @@ Run `node match-test.mjs` for the match simulation and `node flight-test.mjs` fo
 
 | Command | Coverage |
 | --- | --- |
-| `npm test` | Destinations, walking routes, stairs, bridge foundations, sightlines, map and journal |
+| `npm test` | Real-mesh flight routes and landings, walking, stairs, bridge foundations, map and journal |
 | `npm run smoke` | Desktop and touch controls |
 | `npm run test:game` | Takeoff, a complete match and landing |
 | `node dorm-check.mjs` | Dormitory exits in all four houses |

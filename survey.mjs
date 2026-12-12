@@ -146,8 +146,12 @@ try {
   for (let id of process.argv.slice(2)) {
     if (!cases[id]) throw new Error('Unknown view ' + id)
     await p.evaluate((n) => {
-      if (n.dusk || document.body.classList.contains('moonlight') === false)
+      if (document.body.classList.contains('moonlight') === Boolean(n.dusk))
         document.getElementById('hour').click()
+      if (n.lake && !document.body.classList.contains('lakeside')) {
+        window.visit('Entrance Hall')
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL' }))
+      }
       if (n?.sky) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }))
       else if (!n.lake) window.visit(n)
       if (n.sky && n.x !== undefined) window.place(n)
