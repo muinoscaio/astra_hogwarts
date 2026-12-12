@@ -1,4 +1,5 @@
-import { T, scene, sky, frames, PI } from './world.js'
+import { waterline } from './waterline.js'
+import { T, scene, sky, frames, PI, batches } from './world.js'
 import { day, moon, night } from './night.js'
 const time = { value: 0 }
 const lunar = { value: moon }
@@ -138,7 +139,8 @@ const waterShader =
   shared +
   `
 varying vec3 p;
-uniform sampler2D waves, mirror;
+uniform sampler2D waves, mirror,bankMap;
+uniform vec3 shoreGrid;
 uniform float hasMirror,lakeDensity;
 uniform vec3 lakeHaze;
 uniform mat4 projMirror;
@@ -161,24 +163,37 @@ void main(){
   vec2 wind=vec2(.62,.7846),crossWind=vec2(-wind.y,wind.x);
   mat2 toWorld=mat2(wind,crossWind);
   vec2 uv=p.xz*toWorld;
-  float gust=texNoise(uv*.052-vec2(time*.012,0.));
+  float gust=texNoise(uv*.037-vec2(time*.014,0.));
+  vec2 coord=(p.xz-vec2(0.,shoreGrid.y))/shoreGrid.x+.5;
+  float bank=texture2D(bankMap,coord).r*shoreGrid.z;
+  float shallow=1.-smoothstep(.25,5.8,bank);
+  float offshore=smoothstep(.4,4.,bank);
   // Longer swells advance faster than the capillary ripples riding on them.
   // Slight crosswinds and advecting the shorter waves break up parallel trains.
   vec3 swell=wave(uv*.0307-time*vec2(.042,.004));
   vec3 chop=wave(mat2(.921,.389,-.389,.921)*uv*.097+ .039*swell.yx-time*vec2(.068,-.006));
   vec3 small=wave(mat2(.961,-.276,.276,.961)*uv*.318+ .034*chop.xy-time*vec2(.121,.009));
-  vec2 slope=toWorld*((swell.xy*.121+chop.xy*.148+small.xy*.107)*vec2(1.,.637));
-  slope*=.68+.65*gust;
+  vec2 slope=toWorld*((swell.xy*.181+chop.xy*.196+small.xy*.142)*vec2(1.,.637));
+  slope*=(.69+.69*gust)*(.75+.25*offshore);
+  // The reflected wave train at the shore travels against the prevailing wind.
+  float runup=bank+.19*swell.z+.1*chop.z+.081*sin(time*1.67+uv.y*.87);
+  vec2 grad=vec2(dFdx(bank),dFdy(bank));
+  vec2 ripple=grad.x*dFdy(p.zx)-grad.y*dFdx(p.zx);
+  slope+=.015*shallow*ripple*vec2(1.,-1.)/max(length(ripple),.0001)*sin(7.7*runup+time*2.24);
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
   float facing=clamp(dot(N,V),0.,1.);
   vec3 ray=reflect(-V,N);
-  float fresnel=.033+.827*pow(1.-facing,4.64);
+  float fresnel=.079+.834*pow(1.-facing,3.16);
   float crest=clamp(.49+.74*swell.z+.59*chop.z+.27*small.z,0.,1.);
   vec3 source=mix(mix(normalize(vec3(-.84,.18,-1.)),lunar,night),solar,day);
   float tilt=dot(N,source);
-  vec3 deep=mix(vec3(.011,.042,.056),vec3(.0034,.0112,.0202),night);
-  deep=mix(deep,vec3(.016,.112,.135),day);
-  vec3 diffuse=deep*(.55+.31*gust+.57*crest+1.58*(tilt-source.y));
+  vec3 deep=mix(vec3(.008,.030,.041),vec3(.003,.010,.021),night);
+  deep=mix(deep,vec3(.008,.047,.065),day);
+  float current=texNoise(uv*.016+vec2(-time*.006,0.));
+  deep*=.68+.6*current;
+  vec3 shelf=mix(vec3(.016,.063,.064),vec3(.004,.018,.027),night);
+  deep=mix(deep,mix(shelf,vec3(.027,.129,.119),day),shallow*.84);
+  vec3 diffuse=deep*(.52+.22*gust+.68*crest+2.46*(tilt-source.y));
   vec3 horizon=mix(vec3(.179,.148,.114),vec3(.025,.051,.089),night);
   vec3 skyLight=mix(vec3(.089,.161,.251),vec3(.004,.012,.029),night);
   horizon=mix(horizon,vec3(.261,.461,.594),day);
@@ -196,6 +211,7 @@ void main(){
   float bridge=(1.-smoothstep(3.,12.,abs(p.x)))*smoothstep(18.,36.,p.z)*(1.-smoothstep(89.,100.,p.z));
   float quay=(1.-smoothstep(9.,17.,abs(p.x-43.)))*(1.-smoothstep(40.,51.,p.z));
   float cover=1.-.50*max(bridge,quay*smoothstep(29.,41.,p.z));
+  cover*=.62+.38*smoothstep(0.,2.6,bank);
   diffuse*=cover;
   reflected*=cover;
   float blend=0.;
@@ -203,10 +219,10 @@ void main(){
     vec4 clip=projMirror*vec4(p,1.);
     vec2 st=clip.xy/max(.001,clip.w)*.5+.5;
     vec2 offset=vec2(dot(slope,V.zx*vec2(1.,-1.)),dot(slope,V.xz));
-    st+=offset*vec2(.034,.185)*(.52+.48*min(1.,42./dist));
+    st+=offset*vec2(.079,.29)*(.56+.44*min(1.,42./dist))*(.39+.61*offshore);
     vec2 edge=min(st,1.-st);
     blend=hasMirror*smoothstep(.001,.054,min(edge.x,edge.y))*step(.001,clip.w);
-    reflected=mix(reflected,texture2D(mirror,st).rgb,blend);
+    reflected=mix(reflected,texture2D(mirror,st).rgb*vec3(.82,.92,.98),blend);
   }
   // The glitter path is broad along the light's elevation but narrow across it.
   vec3 across=normalize(cross(vec3(0.,1.,0.),source));
@@ -214,12 +230,20 @@ void main(){
   vec2 lobe=deviation*deviation;
   float visible=smoothstep(.64,.88,dot(ray,source));
   float halo=.069*exp(-dot(lobe,vec2(22.,5.)));
-  float glint=.88*exp(-dot(lobe,vec2(695.,184.)));
+  float glint=2.13*exp(-dot(lobe,vec2(985.,224.)))+.16*exp(-dot(lobe,vec2(168.,61.)));
   vec3 light=mix(vec3(1.,.605,.321),vec3(.567,.787,1.),night);
   light=mix(light,vec3(1.17,1.092,.938),day);
   vec3 col=diffuse*(1.-fresnel)+reflected*fresnel;
   col+=light*(halo+glint)*visible*cover*cover*(.93-.65*blend);
   col+=vec3(.294,.136,.041)*harbour(p.xz,ray)*(1.-blend)*(1.-.85*day);
+  // A broken, thin line of reflected skylight at wet stone, with a second
+  // retreating ripple. Filter it out at grazing angles and at long range.
+  float wash=.5+.5*cos(7.7*runup+time*2.24);
+  float fleck=texNoise(p.xz*4.1+chop.xy+vec2(.18,-.24)*time);
+  float scatter=smoothstep(.28,.88,.51*fleck+.24*gust+.41*crest);
+  float foam=(1.-smoothstep(.045,.39,runup))+.36*pow(wash,4.)*(1.-smoothstep(.14,1.5,bank));
+  vec3 milky=mix(vec3(.395,.384,.334),vec3(.08,.135,.182),night);
+  col=mix(col,mix(milky,vec3(.53,.67,.7),day),min(.48,.36*foam*scatter)*(1.-smoothstep(79.,154.,dist)));
   float optical=dist*lakeDensity;
   float fog=1.-exp(-optical*optical);
   gl_FragColor=vec4(mix(col,lakeHaze,fog),1.);
@@ -252,19 +276,25 @@ export function firmament() {
   scene.add(dome)
   scene.fog = new T.FogExp2(0x35445f, 0.0048)
   sea = new T.Mesh(
-    new T.PlaneGeometry(1050, 1050),
+    new T.PlaneGeometry(1050, 1050, 256, 256),
     new T.ShaderMaterial({
       uniforms: {
         ...uniforms,
         mirror: { value: null },
+        bankMap: { value: null },
+        shoreGrid: { value: new T.Vector3(320, 48, (51 * 320) / 1536) },
         waves: { value: waveField() },
         lakeHaze: { value: scene.fog.color },
         lakeDensity: fogDensity,
         hasMirror,
         projMirror: { value: reflectionVP },
       },
-      vertexShader:
-        'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      vertexShader: `varying vec3 p; uniform float time;
+        void main(){
+          p=(modelMatrix*vec4(position,1.)).xyz;
+          p.y+=.041*sin(dot(p.xz,vec2(.211,.163))-time*1.61)+.023*sin(dot(p.xz,vec2(-.087,.329))-time*1.83);
+          gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+        }`,
       fragmentShader: waterShader,
     }),
   )
@@ -283,7 +313,7 @@ export function firmament() {
 }
 // Cache the panorama separately so returning to it never reuses a view of
 // the steps. During a walk the previous image is reprojected and faded away.
-// A small new capture is only permitted after the observer has stopped.
+// Reuse world-space projections between captures even during a flight.
 function cache(width, height) {
   return {
     width,
@@ -294,14 +324,55 @@ function cache(width, height) {
     target: null,
   }
 }
-const panorama = cache(816, 448),
-  landing = cache(448, 252)
+const panorama = cache(960, 540),
+  landing = cache(576, 324)
 const lastEye = new T.Vector3(),
   lastLook = new T.Quaternion()
 const target = new T.Vector3(),
   direction = new T.Vector3()
 let stillSince = 0
 
+// The mirrored eye is underwater. Move its near plane to the lake surface
+// so it sees the facade above the water, never the underside of the island.
+const plane = new T.Plane(),
+  clip = new T.Vector4(),
+  corner = new T.Vector4()
+function clipToLake(m) {
+  plane.normal.set(0, 1, 0)
+  plane.constant = -waterLevel + 0.09
+  plane.applyMatrix4(m.matrixWorldInverse)
+  clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant)
+  const e = m.projectionMatrix.elements
+  corner.set(
+    (Math.sign(clip.x) + e[8]) / e[0],
+    (Math.sign(clip.y) + e[9]) / e[5],
+    -1,
+    (1 + e[10]) / e[14],
+  )
+  const d = clip.dot(corner)
+  if (d < 0.001) return
+  clip.multiplyScalar(2 / d)
+  e[2] = clip.x
+  e[6] = clip.y
+  e[10] = clip.z + 1
+  e[14] = clip.w
+  m.projectionMatrixInverse.copy(m.projectionMatrix).invert()
+}
+
+const reflectionAreas = new Set([
+  'cliffs',
+  'landscape',
+  'bridge',
+  'castle',
+  'gate',
+  'clockShell',
+  'lakeshore',
+  'western',
+  'eastern',
+  'wing-1',
+  'wing1',
+])
+const culled = []
 function capture(renderer, camera, slot, key) {
   if (!slot.target) {
     slot.target = new T.WebGLRenderTarget(slot.width, slot.height, {
@@ -310,19 +381,33 @@ function capture(renderer, camera, slot, key) {
   }
   const m = reflectedCamera
   m.copy(camera, false)
+  // Overscan keeps ripples near the screen edge inside the reflection.
+  m.zoom *= 0.78
+  m.updateProjectionMatrix()
   m.position.y = 2 * waterLevel - camera.position.y
   camera.getWorldDirection(direction)
   direction.y = -direction.y
   m.up.set(0, -1, 0)
   m.lookAt(target.copy(m.position).add(direction))
   m.updateMatrixWorld()
+  clipToLake(m)
   const old = renderer.getRenderTarget()
+  const shadows = renderer.shadowMap.needsUpdate
+  renderer.shadowMap.needsUpdate = false
+  for (const mesh of batches) {
+    if (!mesh.visible || reflectionAreas.has(mesh.userData.area)) continue
+    culled.push(mesh)
+    mesh.visible = false
+  }
   sea.visible = false
   try {
     renderer.setRenderTarget(slot.target)
     renderer.render(scene, m)
   } finally {
     renderer.setRenderTarget(old)
+    for (const mesh of culled) mesh.visible = true
+    culled.length = 0
+    renderer.shadowMap.needsUpdate = shadows
     sea.visible = true
   }
   slot.position.copy(camera.position)
@@ -334,14 +419,31 @@ function capture(renderer, camera, slot, key) {
   slot.at = time.value
 }
 
-export function reflections(renderer, camera, key) {
+export function reflections(renderer, camera, key, software = false) {
+  const { bankMap, shoreGrid } = sea.material.uniforms
+  if (!bankMap.value) {
+    const n = 1536
+    const data = waterline(batches, waterLevel, n, shoreGrid.value.x, shoreGrid.value.y)
+    bankMap.value = new T.DataTexture(data, n, n, T.RedFormat)
+    bankMap.value.magFilter = T.LinearFilter
+    bankMap.value.minFilter = T.LinearMipmapLinearFilter
+    bankMap.value.generateMipmaps = true
+    bankMap.value.needsUpdate = true
+  }
   key = day.value ? 'day' : key
   fogDensity.value = scene.fog.density
   hasMirror.value = 0
   const intro = camera.userData.lake
   const height = camera.position.y - waterLevel
   const t = time.value
-  if (!intro && (camera.userData.aerial || height >= 18 || height <= 0)) {
+  const eye = camera.position
+  const inView =
+    camera.getWorldDirection(direction).y < 0.55 &&
+    eye.z > 12 &&
+    eye.z < 129 &&
+    (eye.z >= 21 || camera.userData.aerial) &&
+    Math.abs(eye.x) < 150
+  if (!intro && (!inView || height >= (software ? 18 : 95) || height <= 0)) {
     stillSince = t
     return
   }
@@ -354,6 +456,25 @@ export function reflections(renderer, camera, key) {
   if (intro) {
     if (!valid || shift > 0.001 || angle > 0.0001) capture(renderer, camera, slot, key)
     stillSince = t
+  } else if (!software) {
+    // World projection is insensitive to rotation. Translation causes parallax:
+    // update more frequently at the waterline than high above the viaduct.
+    const travel = 0.18 + height * 0.029
+    if (
+      !valid ||
+      angle > 0.52 ||
+      shift > 4 * travel ||
+      ((shift > travel || angle > 0.15) && t - slot.at >= 0.082)
+    ) {
+      capture(renderer, camera, slot, key)
+    }
+    const smooth = T.MathUtils.smoothstep
+    strength =
+      (1 - smooth(height, 55, 95)) *
+      smooth(eye.z, 12, 24) *
+      (1 - smooth(eye.z, 109, 129)) *
+      (1 - smooth(Math.abs(eye.x), 118, 150)) *
+      (1 - smooth(direction.y, 0.28, 0.55))
   } else {
     if (
       lastEye.distanceToSquared(camera.position) > 0.0016 ||

@@ -107,7 +107,7 @@ function harbourFog() {
     float shed=max(abs(p.x-43.)-11.8,abs(p.z-37.63)-5.2);
     float alpha=(1.-.84*day)*smoothstep(0.,1.6,shed)*smoothstep(.236,.811,layer)*mask*(1.-smoothstep(.062,.30,viewAngle));
     alpha*=1.-smoothstep(8.,27.,cameraPosition.y+32.);
-    gl_FragColor=vec4(mix(vec3(.7,.525,.415),vec3(.131,.221,.335),night),alpha*.39);
+    gl_FragColor=vec4(mix(vec3(.7,.525,.415),vec3(.131,.221,.335),night),alpha*.22);
     #include <colorspace_fragment>
   }`,
   })

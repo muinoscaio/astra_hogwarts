@@ -375,7 +375,7 @@ export function door(x, y, z, width, h, opening = 3.6, rot = 0, depth = 0.54) {
   arch(x, y, z, opening, s, r, rot, 0.28, depth + 0.3)
 }
 export function plaque(text, x, y, z, rot = 0, w = 3) {
-  if (!cache[text])
+  if (!cache[text]) {
     cache[text] = art(
       canvas(640, 110, (c) => {
         c.fillStyle = '#201919'
@@ -390,5 +390,7 @@ export function plaque(text, x, y, z, rot = 0, w = 3) {
         c.fillText(text, 320, 72, 566)
       }),
     )
+    cache[text].side = T.FrontSide
+  }
   panel(cache[text], x, y, z, w, w * 0.172, rot)
 }

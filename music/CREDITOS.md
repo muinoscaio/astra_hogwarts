@@ -21,3 +21,9 @@ python3 -m pip install numpy scipy soundfile lameenc
 python3 music/arrange.py --samples /path/to/samples
 npm run build
 ```
+
+## Wand sound
+
+[Lumos](Lumos.mp3) is a short, locally synthesized voice effect. The game includes the finished audio and plays it offline. It was rendered with [Piper's British English VCTK model](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_GB/vctk/medium/MODEL_CARD), then trimmed, equalized and mixed with a short stereo reverb.
+
+The model uses the [CSTR VCTK Corpus 0.92](https://datashare.ed.ac.uk/handle/10283/3443) by Junichi Yamagishi, Christophe Veaux and Kirsten MacDonald, University of Edinburgh, 2019, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

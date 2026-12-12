@@ -1,14 +1,20 @@
 # Astra Hogwarts
 
-[Play in your browser](https://muinoscaio.github.io/astra_hogwarts/) · [Explore the castle](CASTLE.md) · [Learn to fly](FLIGHT.md)
+[Play in your browser](https://hogwarts.muinos.dev/) · [Explore the castle](CASTLE.md) · [Learn to fly](FLIGHT.md)
 
-[![The castle in daylight across the lake](docs/lake.jpg)](https://muinoscaio.github.io/astra_hogwarts/)
+[![The castle in daylight across the lake](docs/lake.jpg)](https://hogwarts.muinos.dev/)
 
 Arrive by Black Lake in daylight. Press **N** to cycle through dusk, moonlight and daylight. Click to enter the Entrance Hall, then walk straight into the Great Hall for breakfast or turn left to catch a moving staircase. If you’d rather see the towers from above, press **T**.
 
 Astra Hogwarts is an unofficial, single-player fan project built with Three.js. The map connects 80 destinations across the castle and grounds. Pick a house and follow nine activities in the student journal, explore at your own pace, or play a three-a-side Quidditch match.
 
 The smaller east arch in the Viaduct Courtyard leads to the boathouse. Descend the 176 steps and walk through the boat shed to the piers, or open **M → Ground Floor → Boathouse**. The Wooden Bridge by the Clock Tower leads west to the Stone Circle.
+
+The lake reflects the viaduct and boathouse as you fly past. Along the banks, ripples follow the rock, timber and stone at the waterline. The reflections are lighter on software renderers.
+
+## A little magic indoors
+
+Press **F** to light your wand and hear “Lumos” when sound is on. Try the seventh-floor Room of Requirement and press **E** to summon the bookshelves. Look for the embroidered house animals above the fireplaces and around the windows of the four common rooms.
 
 ## The secret library wing
 

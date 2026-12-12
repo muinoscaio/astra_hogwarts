@@ -99,15 +99,23 @@ export function towerShell(room) {
     textile(-29 + s * 1.89, Y + 2.29, -42, 3.24, 3.52, (-s * PI) / 2, s < 0 ? 'forestArt' : 'redArt')
   }
   for (let z of [-40, -44]) vault(-29, Y, z, 4.05, 4, 2.98, 1.7)
-  plaque('Seventh Floor', -29, Y + 2.87, -37.55, 0, 1.95)
+  // The gallery's brass cornice projects 0.79 m beyond the wall centre.
+  // Carry the board past it so the upper edge of the lettering stays clear.
+  box(walnut, -29, Y + 2.87, -37.855, 2.84, 0.456, 1.33)
+  plaque('Seventh Floor', -29, Y + 2.87, -37.18, 0, 1.95)
+  plaque('Grand Staircase', -29, Y + 2.87, -38.53, PI, 2.29)
   for (const s of S) lamp(-29 + s * 1.78, Y + 1.51, -45.24, 0.93)
   stop('Seventh-Floor Corridor', -29, Y, -39.42, 0, 0.097, 'Gryffindor Tower')
   // Curved spiral stair around a central column, with separate upper and lower exits.
   const X = -46,
     Z = -28.5,
-    B = 17.5
+    B = 17.5,
+    footing = B - 0.2,
+    ceiling = 29.18
   stop('Ravenclaw Staircase', -43, B, -26, PI / 2, 0.23, 'West Tower')
-  box(floor, -43.5, B - 0.18, -26, 5, 0.36, 2.66)
+  // The lower landing spans the stairwell. Its underside stays above the
+  // library soffit at 17.167, even where the two passages are visible together.
+  box(floor, -45.7, B - 0.14, Z, 9.4, 0.28, 8.2)
   box(floor, -50.75, Y - 0.18, -26, 9.5, 0.36, 2.98)
   box(floor, -54, Y - 0.18, -29.6, 3.86, 0.36, 5.2)
   // Build concentric treads and wool nosings along the helix. A straight
@@ -168,33 +176,38 @@ export function towerShell(room) {
       7,
     )
   }
-  column(X, B - 1, Z, 12, 1.04)
+  function spiralWall(x, z, width, depth, angle = 0) {
+    box(wall, x, (footing + ceiling) / 2, z, width, ceiling - footing, depth, angle)
+  }
+  column(X, footing, Z, ceiling - footing, 1.04)
   for (let i = 0; i < 32; i++) {
     const a = ((i + 0.5) * PI) / 16,
       ax = X - 3.94 * Math.sin(a),
       az = Z + 3.94 * Math.cos(a)
     if (az > -27.43) continue
-    box(wall, ax, 22.53, az, 0.837, 12.3, 0.34, -a)
+    spiralWall(ax, az, 0.837, 0.34, -a)
     if (i % 5 === 0) lamp(X - 3.52 * Math.sin(a), 21 + Math.sin(a) * 1.23, Z + 3.52 * Math.cos(a), 0.92)
   }
-  box(wall, -48.3, 22.48, -24.44, 16, 12.25, 0.38)
+  spiralWall(-48.6, -24.44, 15.4, 0.38)
   box(wall, -55.95, 26.8, -28.27, 0.36, 5.3, 7.67)
   box(wall, -52.03, 26.8, -29.79, 0.34, 5.3, 4.55)
   box(wall, -50.58, 26.8, -27.58, 3.2, 5.3, 0.27)
-  box(wall, -48.27, 29.18, -28.4, 16, 0.42, 8.8)
+  box(wall, -48.27, ceiling, -28.4, 16, 0.42, 8.8)
   box(wall, -50, 20.91, -25.87, 0.35, 6.9, 4.32)
   // Close the space above the entrance without crossing the upper spiral.
   box(wall, -41.54, 24.44, -26, 1.18, 4.8, 3.5)
-  box(wall, -50.3, 22.91, -29.58, 0.41, 11.94, 5.22)
-  box(wall, -41.69, 22.91, -29.58, 0.41, 11.94, 5.22)
-  box(wall, -46, 22.9, -32.59, 8.93, 11.96, 0.45)
+  spiralWall(-50.3, -29.58, 0.41, 5.22)
+  spiralWall(-41.69, -29.58, 0.41, 5.22)
+  spiralWall(-46, -32.59, 8.93, 0.45)
   for (let a of [-1, 1]) {
     lamp(-54 + a * 1.45, Y + 1.45, -31.41, 0.74)
     column(-54 + a * 1.59, Y, -31.51, 2.87, 0.112)
   }
   runner(-54, Y, -29, 2.39, 5.7, 'blueRug')
   box(wall, -42.98, 19.8, -27.52, 4.35, 4.6, 0.28)
-  plaque('Ravenclaw Tower', -40.53, 20.45, -26, PI / 2, 2.54)
+  box(walnut, -40.855, 20.45, -26, 2.93, 0.51, 1.33, PI / 2)
+  plaque('Ravenclaw Tower', -40.18, 20.45, -26, PI / 2, 2.54)
+  plaque('Grand Staircase', -41.53, 20.45, -26, -PI / 2, 2.45)
   for (let k of [0, 2]) {
     const { x, z } = residences[k]
     for (let top of [false, true]) {

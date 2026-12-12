@@ -32,7 +32,7 @@ export function flightRegion(x, y, z) {
     eye > 13.88 &&
     z < -22.85 &&
     ((x < -59.0 && z < -29.62 && x > -77.04 && eye < (z < -56 ? 21.15 : 25.69)) ||
-      (x >= -72.33 && z >= -30 && eye < 17.53 && Math.abs(z + 26) < 4.07))
+      (x >= -72.33 && z >= -30 && eye < (x < -63.5 ? 18.65 : 17.53) && Math.abs(z + 26) < 4.07))
   )
     return 'library'
   if (x < -16.85 && x > -41.1 && z < -13.93 && z >= -38.1 && eye < 30.08) return 'stairs'
@@ -69,10 +69,13 @@ export function flightShows(area, zone, x, y, z) {
       return zone === 'cellar'
     case 'grand':
     case 'moving':
+      // Both passages look straight into the stairwell. Keep it in view
+      // through the open arches until a turn or an upper floor hides it.
       return (
         zone === 'stairs' ||
-        (zone === 'library' && x > -48) ||
-        (zone === 'tower' && x > -48 && z > -44) ||
+        (zone === 'library' && z > -31) ||
+        zone === 'secret' ||
+        (zone === 'tower' && y < 30.4 && (x > -41 || z > -32)) ||
         (x > -26 && x < -15 && z < 1 && z > -16 && y < 12)
       )
     case 'towerWing':

@@ -172,12 +172,13 @@ async function run() {
       document.querySelector('#spell').className,
     ].join()
     const freeFlight = camera.userData.aerial && !lake && !document.body.classList.contains('match')
-    const zone = freeFlight ? flightRegion(p.x, p.y - 1.69, p.z) : null
+    const feet = p.y - 1.69
+    const zone = flightRegion(p.x, feet, p.z)
     const air = (camera.userData.aerial && (!freeFlight || zone === 'outside')) || lake,
       cellar = !air && p.y < -0.04 && p.z < 23,
       annex = !air && Math.abs(p.x) > 53.29 && p.z < 24 && p.y < 6.5 && p.y >= 0,
       crossing = !air && p.z > -13.42 && p.z < -9.9 && p.x < -9.4 && p.x > -26 && p.y >= 1,
-      archive = !air && p.x < -40 && p.z < -18 && p.y >= 14 && p.y < 17.46,
+      archive = !air && zone === 'library',
       need = !air && p.z < -38 && p.z > -46.4 && p.x >= -27.68 && p.x < -12 && p.y > 24 && p.y < 31,
       inside = !air && (grand(p.x, p.z) || need)
     if (prev === view && document.querySelector('dialog[open]')) {
@@ -224,12 +225,13 @@ async function run() {
     const inWing = !air && !annex && Math.abs(p.x) > 16 && p.y < 17 && p.z < 24
     const indoors = cellar || crossing || (inWing && (p.z < 1.8 || p.z > 8.2 || p.y > 7))
     if (annex || (p.z > 22 && p.y < 1)) warm.intensity = 1.14
-    if (cellar || archive || need) warm.intensity = cellar && Math.abs(p.x) < 12 ? 33 : 20
+    if (cellar || need) warm.intensity = cellar && Math.abs(p.x) < 12 ? 33 : 20
+    if (archive) warm.intensity = T.MathUtils.lerp(12, 20, T.MathUtils.smoothstep(-p.x, 40.63, 43))
     const inDiningHall = !air && !cellar && p.z < -15.82 && Math.abs(p.x) < 11 && p.y < 14
     const inMatch = document.body.classList.contains('match')
     for (const mesh of batches) {
       if (freeFlight) {
-        mesh.visible = flightShows(mesh.userData.area, zone, p.x, p.y - 1.69, p.z)
+        mesh.visible = flightShows(mesh.userData.area, zone, p.x, feet, p.z)
         continue
       }
       if (inDiningHall) {
@@ -255,12 +257,9 @@ async function run() {
         ].includes(a)
         continue
       }
-      if (a === 'archive') {
-        mesh.visible = archive || (inside && p.x < -32 && p.y >= 14 && p.y < 17.5)
-        continue
-      }
-      if (a === 'need') {
-        mesh.visible = need || (inside && p.z < -37 && p.y > 24 && p.y < 31)
+      // Walking and flying share the same sightlines through the stairwell.
+      if (a === 'archive' || a === 'need' || a === 'towerWing' || a === 'grand' || a === 'moving') {
+        mesh.visible = !air && flightShows(a, zone, p.x, feet, p.z)
         continue
       }
       if (a === 'kitchens') {
@@ -279,8 +278,7 @@ async function run() {
         continue
       }
       if (air) {
-        mesh.visible =
-          !a.startsWith('room') && !['portraits', 'grand', 'towerWing', 'moving'].includes(a)
+        mesh.visible = !a.startsWith('room') && a !== 'portraits'
         if (inMatch && !['pitch', 'landscape', 'castle', 'clockShell', 'cliffs'].includes(a))
           mesh.visible = false
         continue
@@ -291,19 +289,12 @@ async function run() {
         if (p.z > 97 && a === 'hut' && p.x > 40) mesh.visible = false
         continue
       }
-      if (
-        p.z > 97 &&
-        (a.startsWith('room') || ['portraits', 'grand', 'moving', 'towerWing'].includes(a))
-      ) {
+      if (p.z > 97 && (a.startsWith('room') || a === 'portraits')) {
         mesh.visible = false
         continue
       }
       if (a === 'room:69:0:-19') {
         mesh.visible = !air && p.x > 51 && p.z < 18 && p.y < 6.9
-        continue
-      }
-      if (a === 'towerWing') {
-        mesh.visible = inside && !archive && p.y > 13
         continue
       }
       if (a.startsWith('room') && inside) {
@@ -314,14 +305,6 @@ async function run() {
           Math.abs(p.z - z) < 20 &&
           p.y > y * 1 - 1 &&
           p.y < y * 1 + 7
-        continue
-      }
-      if (a === 'grand' || a === 'moving') {
-        mesh.visible =
-          (archive && p.x > -48) ||
-          (inside && !tower(p.x, p.z)) ||
-          (inside && p.x > -44 && p.z > -43) ||
-          (p.x < -16 && p.x > -26 && p.z < 1)
         continue
       }
       if (inside) {
@@ -386,7 +369,7 @@ async function run() {
       renderer.shadowMap.hasCastle = true
     }
     if (lake) renderer.shadowMap.needsUpdate = false
-    reflections(renderer, camera, night.value)
+    reflections(renderer, camera, night.value, software)
     drawScene()
     requestAnimationFrame(animate)
   }

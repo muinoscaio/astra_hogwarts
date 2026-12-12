@@ -44,7 +44,8 @@ export const crossing = (x, z, y) => {
   }
   if (inSecret(x, z, y)) {
     if (x <= -26.08) return Math.abs(z + 42) < 1.11 ? y : null
-    return x < -12.36 && z > -45.66 && z < -38.42 ? free() : null
+    // The east wall faces into the room at -12.64, with a projecting brass rim.
+    return x < -12.96 && z > -45.66 && z < -38.42 ? free() : null
   }
   if (inAnnex(x, z, y)) {
     if (Math.abs(x) < 54.73) return Math.abs(z - 5) < 1.52 || Math.abs(z + 6) < 1.18 ? free() : null

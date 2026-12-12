@@ -55,6 +55,7 @@ import {
   plaster,
 } from './craft.js'
 import { arch, rose, windowAt } from './art.js'
+import { standard } from './standards.js'
 const fireUniform = { value: 0 }
 export const fire = new T.ShaderMaterial({
   uniforms: { time: fireUniform },
@@ -105,8 +106,11 @@ function hearth(x, y, z, s, k) {
   const m = k === 1 ? stone : k === 3 ? plaster : trim
   box(m, x, y + 1.48, z, 4.21, 2.96, 1.61)
   const g = new T.CylinderGeometry(1.38, 2.98, 3.84, 4)
-  g.scale(1, 1, 0.58)
-  add(g, m, x, y + 4.75, z, 1, 1, 1, PI / 4)
+  // Align the four faces before flattening the flue. The mantel ornaments
+  // need a flat back rather than a corner poking through their centre.
+  g.rotateY(PI / 4)
+  g.scale(1, 1, 0.381)
+  add(g, m, x, y + 4.75, z)
   box(dark, x, y + 1.27, z + 0.844 * s, 3.05, 2.28, 0.16)
   box(m, x, y + 0.128, z + s, 4.63, 0.25, 1.49)
   for (let a of S) {
@@ -261,6 +265,96 @@ function skyDome(x, y, z) {
     tube(brass, path, 0.044)
   }
 }
+function serpentRelief(x, y, z) {
+  const silver = 0xb1c5c4
+  add(new T.CylinderGeometry(0.64, 0.64, 0.41, 40), 0x14352f, x, y, z + 0.211, 1, 1, 1, 0, 1, PI / 2)
+  ring(silver, x, y, z, 0.64, 0.039)
+  ring(silver, x, y, z, 0.574, 0.014)
+  const path = [
+    [-0.203, 0.253],
+    [-0.046, 0.385],
+    [0.298, 0.278],
+    [0.257, 0.085],
+    [-0.226, -0.014],
+    [-0.303, -0.239],
+    [0.116, -0.358],
+    [0.276, -0.206],
+    [0.118, -0.114],
+  ]
+  tube(
+    silver,
+    path.map(([u, v]) => [x + u, y + v, z - 0.018]),
+    0.052,
+    40,
+    9,
+  )
+  ball(silver, x - 0.205, y + 0.219, z - 0.019, 0.087, 0.115, 0.068)
+  ball(bright(0x42e0ab), x - 0.243, y + 0.232, z - 0.081, 0.018)
+}
+function starChart(x, y, z) {
+  // The woven sky mirrors the twelve sectors of the dome overhead.
+  const map = canvas(768, 768, (c) => {
+    c.translate(384, 384)
+    const arc = (r, weight, ink) => {
+      c.beginPath()
+      c.arc(0, 0, r, 0, 2 * PI)
+      c.lineWidth = weight
+      c.strokeStyle = ink
+      c.stroke()
+    }
+    const star = (X, Y, r) => {
+      c.beginPath()
+      for (let n = 0; n < 16; n++) {
+        const d = r * (n % 2 ? 0.22 : n % 4 ? 0.58 : 1)
+        c.lineTo(X + Math.cos((n * PI) / 8) * d, Y + Math.sin((n * PI) / 8) * d)
+      }
+      c.closePath()
+      c.fillStyle = '#edc789'
+      c.fill()
+    }
+    arc(229, 297, '#172f57')
+    for (const r of [88, 132, 176, 312, 363, 376]) arc(r, 3, '#c1915c')
+    for (let i = 0; i < 12; i++) {
+      c.rotate(PI / 6)
+      star(0, 339, 19)
+      for (let j = -2; j <= 2; j++) if (j) star(34 * j, 338 - j * j * 1.55, 6)
+      c.beginPath()
+      for (let j = 0; j < 6; j++) c.lineTo(-34 + j * 14, 204 + j * 16 + Math.sin(2 * i + j * 6.9) * 17)
+      c.lineWidth = 1.7
+      c.strokeStyle = '#94b5d5'
+      c.stroke()
+      for (let j = 0; j < 6; j++)
+        star(-34 + j * 14, 204 + j * 16 + Math.sin(2 * i + j * 6.9) * 17, j % 3 ? 6 : 12)
+      star(0, 155, 18)
+    }
+  })
+  panel(art(map, true), x, y + 0.078, z, 5.88, 5.88, 0, 1, -PI / 2)
+}
+function hangingBowl(x, y, z, base) {
+  // Each copper bowl has a three-point sling, a rolled lip and trailing vines.
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * PI) / 3
+    const u = Math.cos(a),
+      v = Math.sin(a)
+    beam(brass, [x, y + base, z], [x + u * 0.42, y + 3.09, z + v * 0.42], 0.017)
+    const vine = []
+    for (let n = 0; n <= 6; n++) {
+      const d = 0.432 + 0.068 * Math.sin(n * 0.51)
+      const X = x + u * d,
+        Z = z + v * d,
+        Y = y + 3.128 - n * (0.089 + 0.022 * i)
+      vine.push([X, Y, Z])
+      if (n > 0) {
+        const b = (n % 2 ? 1 : -1) * 0.026
+        ball(0x66893d, X + b * v, Y, Z - b * u, 0.036, 0.069, 0.036)
+      }
+    }
+    tube(0x486437, vine, 0.014, 8, 4)
+  }
+  cyl(0xa56432, x, y + 2.96, z, 0.24, 0.3, 0.451, 18)
+  ring(brass, x, y + 3.098, z, 0.448, 0.027, 0, PI / 2)
+  prop('fern', x, y + 3.045, z, 0.754)
+}
 export function lounge(x, y, z, k, s, shelf) {
   const back = z - s * 6.87,
     rot = s === 1 ? 0 : PI
@@ -279,11 +373,12 @@ export function lounge(x, y, z, k, s, shelf) {
         a === 1 ? 'unicorn' : 'redArt',
         0xffd8bb,
       )
+      standard(k, x + a * 3.84, y + 5.27, back - 0.14, 2.26, 3.78, rot, -0.73)
       textile(x + a * 5.62, y + 3.33, z, 4.78, 4.21, (-a * PI) / 2, 'forestArt', 0xffb890)
       for (let j of [-1, 1]) {
         const U = z + j * 4.48
         vista(x + a * 5.68, y + 3.06, U, 2.45, 3.84, (-a * PI) / 2, 'forest', j + 2)
-        for (let b of S)
+        for (let b of S) {
           drape(
             x + a * 5.45,
             y + 3.06,
@@ -294,6 +389,20 @@ export function lounge(x, y, z, k, s, shelf) {
             finish('velvet', 0xbe3434, 1.47),
             b,
           )
+          const tieX = x + a * 5.298,
+            tieZ = U + b * 0.86
+          tube(
+            brass,
+            [
+              [tieX, y + 2.53, tieZ + 0.152],
+              [tieX - a * 0.063, y + 2.408, tieZ],
+              [tieX, y + 2.53, tieZ - 0.152],
+            ],
+            0.015,
+          )
+          ball(brass, tieX - a * 0.063, y + 2.368, tieZ, 0.048)
+          cyl(brass, tieX - a * 0.063, y + 2.247, tieZ, 0.071, 0.183, 0.029)
+        }
       }
     }
     prop('clock', x - 4.82, y, back + 2.12, 2.88, PI + 0.39, true)
@@ -306,7 +415,20 @@ export function lounge(x, y, z, k, s, shelf) {
       }),
       true,
     )
-    panel(carving, x, y + 4.217, back + 0.98, 1.04, 1.17)
+    add(
+      new T.CylinderGeometry(0.814, 0.814, 0.43, 48),
+      walnut,
+      x,
+      y + 4.2,
+      back + 0.72,
+      1,
+      1,
+      1,
+      0,
+      1,
+      PI / 2,
+    )
+    panel(carving, x, y + 4.217, back + 0.952, 1.04, 1.17)
     ring(brass, x, y + 4.2, back + 0.941, 0.819, 0.042)
     for (let a of S) {
       const px = x + 4.49 * a,
@@ -367,9 +489,10 @@ export function lounge(x, y, z, k, s, shelf) {
       beamLight(x + j * 3.83, y + 2.22, z + j * 3.29, 0x4bf9d8, 29)
     }
     for (let a of S) {
-      textile(x + 3.76 * a, y + 2.29, back + 0.12 * s, 2.42, 3.92, rot, 'unicorn', 0x96d8bd)
-      prop('statue', x + 3.85 * a, y, back + 1.61 * s, 2.46, PI - a * 0.21, true)
+      standard(k, x + 3.51 * a, y + 4.47, back + 0.31, 2.02, 3.57, rot, -0.57)
+      prop('statue', x + 4.86 * a, y, back + 0.98 * s, 2.46, PI - a * 0.32, true)
     }
+    serpentRelief(x, y + 3.77, back - 0.93)
     for (let a of S) {
       const X = x + a * 5.55
       shelf(X, y, z, (-a * PI) / 2, 2.38, 2.61)
@@ -391,7 +514,9 @@ export function lounge(x, y, z, k, s, shelf) {
         Z = z + v * 5.78,
         R = PI + a
       box(plaster, X, y + 2.11, Z, 2.41, 4.36, 0.27, R)
-      if (j > 3 && j < 13 && j !== 8) {
+      if (j === 7 || j === 9) {
+        standard(k, X - u * 0.41, y + 3.91, Z - v * 0.41, 1.713, 3.01, R, -0.34)
+      } else if (j > 3 && j < 13 && j !== 8) {
         vista(X - u * 0.17, y + 2.37, Z - v * 0.17, 1.94, 3.37, R, 'forest', j)
         arch(X - u * 0.19, y + 0.66, Z - v * 0.19, 2.01, 1.93, 1.47, R, 0.129, 0.22, trim)
       } else if (j !== 8) shelf(X - u * 0.41, y, Z - v * 0.41, R, 1.81, 2.79)
@@ -403,6 +528,7 @@ export function lounge(x, y, z, k, s, shelf) {
     prop('statue', x, y + 0.56, z - 4.51, 2.95, 0, true)
     cyl(trim, x, y + 0.27, z - 4.51, 1.29, 0.54, 1.16, 24)
     runner(x, y, z, 6.31, 7.12, 'blueRug', 0x7194de)
+    starChart(x, y, z)
     for (let j of [1.12, 1.39, 2.94]) ring(brass, x, y + 0.082, z, j, 0.025, 0, PI / 2)
     prop('tea', x, y, z, 1.03, 0.18, true)
     for (let j = 0; j < 5; j++)
@@ -437,14 +563,12 @@ export function lounge(x, y, z, k, s, shelf) {
             1,
             1,
           )
-          const U = x + a * 3.52
-          beam(brass, [U, y + 4.22, Z + b], [U, y + 2.91, Z + b], 0.022)
-          cyl(0xa56432, U, y + 2.96, Z + b, 0.24, 0.3, 0.48, 18)
-          prop('fern', U, y + 2.91, Z + b, 0.754)
+          hangingBowl(x + a * 3.52, y, Z + b, j === b ? 4.426 : 4.128)
         }
       }
     hearth(x, y, back, s, k)
     for (let a of S) {
+      standard(k, x + a * 3.55, y + 3.874, z + 1.13, 1.494, 1.69, rot, 0.46)
       vista(x + a * 3.99, y + 2.01, back - 0.38, 2.72, 2.72, 0, 'meadow', a + 2, true)
       beamLight(x + a * 3.48, y + 2.38, z + 4.51, 0xffdd83, 26)
       shelf(x + a * 5.41, y, z, (-a * PI) / 2, 2.75, 2.63)

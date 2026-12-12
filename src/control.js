@@ -1,5 +1,6 @@
 import { equipmentCase } from './inspect.js'
 import { soundtrackPlayer } from './theme.js'
+import incantation from '../music/Lumos.mp3'
 import { flightsController } from './flight.js'
 import { groundsAction } from './grounds.js'
 import { studentLife } from './life.js'
@@ -12,27 +13,53 @@ export function audio() {
   let ctx,
     main,
     noise,
+    voice,
+    cast,
+    starting,
     sound = false
   let mutedByUser = false
   const music = soundtrackPlayer((playing) => {
     sound = playing
+    if (!playing) silenceWand()
     if (ctx) main.gain.setTargetAtTime(sound ? 0.56 : 0, ctx.currentTime, 0.072)
   })
-  function note(freq, level, length, delay = 0) {
+  function note(freq, level, length, delay = 0, output = main) {
     if (!sound || !ctx) return
     let t = ctx.currentTime + delay,
       o = ctx.createOscillator(),
       g = ctx.createGain()
     o.frequency.value = freq
-    o.connect(g).connect(main)
+    o.connect(g).connect(output)
     g.gain.setValueAtTime(0, t)
     g.gain.linearRampToValueAtTime(level, t + 0.08)
     g.gain.exponentialRampToValueAtTime(0.001, t + length)
     o.start(t)
     o.stop(t + length)
   }
-  function chime() {
-    ;[523, 784, 1046, 1318].forEach((f, i) => note(f, 0.064, 1.73, i * 0.085))
+  function chime(delay = 0, level = 0.064, output = main) {
+    ;[523, 784, 1046, 1318].forEach((f, i) => note(f, level, 1.73, delay + i * 0.085, output))
+  }
+  function silenceWand() {
+    if (!cast) return
+    cast.gain.setTargetAtTime(0, ctx.currentTime, 0.006)
+    cast = null
+  }
+  async function lightWand(lit) {
+    silenceWand()
+    if (!lit || mutedByUser || !ctx) return
+    // The very first gesture can both unlock audio and cast the spell.
+    // Nox, muting and takeoff also cancel a cast while its sample decodes.
+    const channel = (cast = ctx.createGain())
+    const [sample] = await Promise.all([voice, starting])
+    if (cast !== channel || !sound) return
+    channel.connect(main)
+    if (sample) {
+      const source = ctx.createBufferSource()
+      source.buffer = sample
+      source.connect(channel)
+      source.start()
+    }
+    chime(sample ? 0.42 : 0, sample ? 0.034 : 0.064, channel)
   }
   function foot() {
     if (!sound || !ctx) return
@@ -53,6 +80,8 @@ export function audio() {
       ctx = new AudioContext()
       main = ctx.createGain()
       main.connect(ctx.destination)
+      const bytes = Uint8Array.from(atob(incantation.split(',')[1]), (s) => s.charCodeAt(0))
+      voice = ctx.decodeAudioData(bytes.buffer).catch(() => null)
       noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
       let a = noise.getChannelData(0)
       for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1
@@ -72,7 +101,7 @@ export function audio() {
   function unlock() {
     if (mutedByUser) return
     effects()
-    if (!music.playing) music.start()
+    if (!music.playing) starting = music.start()
   }
   el('sound').onclick = el('themeButton').onclick = () => {
     mutedByUser = music.playing
@@ -81,7 +110,7 @@ export function audio() {
   }
   // Try normal autoplay first. A browser that requires interaction can
   // start on the loading screen, the welcome view or any gameplay input.
-  music.start()
+  starting = music.start()
   function gesture(e) {
     if (
       e.type === 'keydown' &&
@@ -95,9 +124,13 @@ export function audio() {
   document.addEventListener('keydown', gesture, true)
   return {
     chime,
+    lightWand,
     foot,
     unlock,
-    setScene: music.setScene,
+    setScene(scene) {
+      if (scene !== 'castle') silenceWand()
+      music.setScene(scene)
+    },
     whistle(start) {
       if (start) {
         note(988, 0.088, 0.31)
@@ -241,12 +274,13 @@ export function control(camera, renderer, snd) {
     }
   }
   el('spell').onclick = () => {
+    if (flight.flying || modal()) return
     lit = !lit
     el('spell').classList.toggle('active', lit)
     magic.intensity = lit ? 62 : 0
     el('spell').title = lit ? 'Extinguish wand (F)' : 'Light wand (F)'
     el('spell').querySelector('.spelltext').innerHTML = '<kbd>F</kbd> ' + (lit ? 'Nox' : 'Lumos')
-    if (lit) snd.chime()
+    snd.lightWand(lit)
   }
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return

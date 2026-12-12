@@ -275,8 +275,10 @@ function library(shelf, table, candle) {
   stop('Library Walkway', -43, y, -26, PI / 2, 0.029, 'Fourth Floor')
   stop('Library', x, y, -32, 0, 0.199, 'Fourth Floor')
   stop('Restricted Section', x, y, -58.41, 0, 0.106, 'Fourth Floor')
-  box(floor, -53, 13.77, -26, 24, 0.46, 3.35)
-  for (let s of S) box(stone, -52, 15.49, -26 + s * 1.6, 22, 3.35, 0.29)
+  // Meet the foyer at x=-63.5. Carry the walls and soffit into both
+  // masonry returns so the joints stay sealed from oblique angles.
+  box(floor, -52.25, 13.77, -26, 22.5, 0.46, 3.35)
+  for (let s of S) box(stone, -52.4, 15.53, -26 + s * 1.6, 22.98, 3.44, 0.29)
   for (let s of S)
     for (let j = 0; j < 5; j++) {
       const X = -43.6 - j * 4.48,
@@ -284,20 +286,25 @@ function library(shelf, table, candle) {
       oil(X, 15.69, Z, 1.5, 2.08, s > 0 ? PI : 0, j + (s > 0 ? 0 : 5))
       sconce(X - 1.39, 15.53, Z, s > 0 ? PI : 0)
     }
-  box(walnut, -56.39, 17.307, -26, 30.25, 0.28, 3.48)
+  box(walnut, -52.42, 17.307, -26, 22.95, 0.28, 3.48)
   box(floor, x, 13.78, -27, 9, 0.44, 6)
   box(wall, -72.32, 16.32, -27, 0.43, 5.21, 6.22)
-  box(wall, x, 16.3, -23.97, 8.71, 5.28, 0.41)
-  box(wall, -63.69, 16.4, -28.86, 0.41, 5, 2.45)
+  box(wall, x, 16.3, -23.97, 9.1, 5.28, 0.41)
+  box(wall, -63.59, 16.31, -28.817, 0.52, 4.82, 2.72)
+  box(wall, -63.59, 16.31, -24.174, 0.52, 4.82, 0.828)
+  box(trim, -63.61, 17.812, -26, 0.392, 1.356, 3.6)
+  box(walnut, -63.83, 17.38, -26, 0.127, 0.194, 3.545)
   box(walnut, x, 18.66, -27, 9, 0.36, 6.17)
-  plaque('Library', -40.58, 16.89, -26, PI / 2, 2.59)
-  arch(-62.6, 14, -26, 3, 1.59, 1.59, PI / 2, 0.145, 0.23)
+  arch(-63.875, 14, -26, 2.782, 1.59, 1.596, PI / 2, 0.169, 0.275)
+  box(walnut, -40.855, 16.92, -26, 2.926, 0.545, 1.33, PI / 2)
+  plaque('Grand Staircase', -41.53, 16.92, -26, -PI / 2, 2.52)
   chandelier(x, 17.18, -27, 0.64, 1.36, 6)
   runner(-52.79, y, -26, 2.28, 22.91, 'runner', 0xd2b28e, PI / 2)
   // A tall nave with two flanking stacks, reading bays and a transverse upper gallery.
   box(parquet, x, 13.76, -43, 18, 0.48, 26)
   box(parquet, x, 13.76, -64, 14, 0.48, 16)
   door(x, y, -30, 18, 11.6, 4.13)
+  box(walnut, x, 19.15, -30, 4.32, 1.42, 0.56)
   door(x, y, -56, 18, 11.6, 3.72)
   plaque('Restricted Section', x, 19.65, -55.65, 0, 4.2)
   box(wall, x, 17.5, -72, 14, 7, 0.54)
@@ -381,7 +388,7 @@ function library(shelf, table, candle) {
   windowAt(x, 17.21, -71.62, 3.45, 5.43, 0, 2)
   secretWing(shelf)
 }
-function needRoom(roomLife, table) {
+function needRoom(roomLife, table, shelf) {
   group('need')
   const x = -19.64,
     y = 24.5,
@@ -400,7 +407,7 @@ function needRoom(roomLife, table) {
     chandelier(x + 3.51 * i, y + 4.21, z, 0.83, 1.71)
   }
   runner(x, y, z, 4.46, 12.86, 'blueRug', 0xffd694, PI / 2)
-  roomLife('Room of Requirement', 'stars', x, y, z, 8.2, 8, 1, 0)
+  roomLife('Room of Requirement', 'stars', x, y, z, 8.2, 8, 1, 0, shelf)
   table(x + 2.51, y, z, 2.08, 2.9)
   prop('vase', x + 2.77, y + 1, z + 0.64, 0.52)
   armchair(x + 1.18, y, z + 1.51, 2.51, 2)
@@ -410,7 +417,7 @@ function needRoom(roomLife, table) {
 export function campusRooms(shelf, table, candle, roomLife) {
   kitchens()
   library(shelf, table, candle)
-  needRoom(roomLife, table)
+  needRoom(roomLife, table, shelf)
   group('done')
 }
 

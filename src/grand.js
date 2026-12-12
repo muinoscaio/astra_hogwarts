@@ -35,6 +35,7 @@ import {
 } from './world.js'
 import { windowAt, plaque, door, arch, rose, banner } from './art.js'
 import files from './paintings.js'
+import { corridorPortrait, galleryLayout } from './portrait-layout.js'
 export const CX = -29,
   CZ = -26,
   spacing = 3.5,
@@ -180,10 +181,11 @@ const images = files.map((src) => {
   return image
 })
 export const portraitsReady = Promise.all(images.map((i) => i.decode()))
-let sheets = []
+let sheets = [], selectPortrait
 const bronze = 0xa16a36,
   brass = 0xd6a251
 function frame(x, y, z, w, h, rot, id, animated = false, target = '') {
+  id ??= selectPortrait(x, y, z)
   const c = Math.cos(rot),
     s = Math.sin(rot)
   const at = (u, v, d) => [x + u * c + d * s, y + v, z - u * s + d * c]
@@ -229,11 +231,12 @@ export function portraits(t, p) {
       v = slice - i
     if (pic.last === i && v < 0.77) continue
     let c = map.image.getContext('2d')
-    const index = (id + i * 7) % images.length
+    // A sitter visits the other side of its own frame, then steps back in.
+    // Keeping that identity stable also covers off-screen and paused frames.
     c.fillStyle = '#312019'
     c.fillRect(0, 0, 288, 366)
     if (v < 0.77) {
-      c.drawImage(images[index], 0, 0, 288, 366)
+      c.drawImage(images[id], 0, 0, 288, 366)
       pic.last = i
     } else {
       const k = (v - 0.77) / 0.23
@@ -245,9 +248,9 @@ export function portraits(t, p) {
       c.fillStyle = night
       c.fillRect(0, 0, 288, 366)
       c.globalAlpha = 1 - q
-      c.drawImage(images[index], -q * 66, 0, 288, 366)
+      c.drawImage(images[id], -q * 66, 0, 288, 366)
       c.globalAlpha = arrival
-      c.drawImage(images[(index + 7) % images.length], (1 - arrival) * 66, 0, 288, 366)
+      c.drawImage(images[id], (1 - arrival) * 66, 0, 288, 366)
       c.globalAlpha = 1
       c.fillStyle = '#ffc270'
       for (let j = 0; j < 16; j++)
@@ -334,7 +337,7 @@ function galleryWall(side, k) {
     if ((k === 8 && side === 0 && j === 0) || ((k === 5 || k === 6) && side === 1 && j === 0)) continue
     if (isDoor || (side === 2 && j === -4 && (k === 0 || k === 2))) continue
     if (side === 0 && j === 0) {
-      frame(...at(0, 1.7), 1.79, 2.39, rot, (k * 7 + 3) % 32, true, destinations[k])
+      frame(...at(0, 1.7), 1.79, 2.39, rot, null, true, destinations[k])
       plaque(destinations[k], ...at(0, 0.29, 0.24), rot, 2.04)
       for (let a of sides) lamp(...at(1.27 * a, 1.08, 0.38), 0.76)
     } else if ((side === 0 && Math.abs(j) === 1) || (side === 2 && j === 0)) {
@@ -344,14 +347,14 @@ function galleryWall(side, k) {
       let n = side * 11 + k * 13 + j + 7
       if (n % 5 === 0) {
         for (let off of [-0.71, 0.71])
-          frame(...at(u, 1.72 + off), 0.99, 1.06, rot, (n + (off < 0 ? 4 : 23)) % 32)
+          frame(...at(u, 1.72 + off), 0.99, 1.06, rot)
       } else
         frame(
           ...at(u, 1.71),
           n % 2 ? 1.68 : 1.43,
           n % 2 ? 2.31 : 1.84,
           rot,
-          (n * 3) % 32,
+          null,
           Math.abs(j) === 3,
         )
     }
@@ -421,6 +424,7 @@ function gallery(k) {
 }
 export function buildGrand() {
   group('grand')
+  selectPortrait = galleryLayout()
   sheets = images.map((i) => {
     const m = art(canvas(300, 380, (c) => c.drawImage(i, 0, 0, 300, 380)))
     m.color.setScalar(0.84)
@@ -435,7 +439,7 @@ export function buildGrand() {
     box(wall, X, (start - 10) / 2, Z, 24, start + 10, 0.7, rot)
     if (rot) {
       door(X, 14, Z, 24, 3.5, 2.41, rot, 0.7)
-      plaque('Fourth Floor · Library', -40.55, 16.92, -26, PI / 2, 2.76)
+      plaque('Fourth Floor · Library', -40.18, 16.92, -26, PI / 2, 2.76)
     }
     door(X, b, Z, 24, 3.5, 2.41, rot, 0.7)
     box(wall, X, (b + 35.5) / 2, Z, 24, 28.5 - b, 0.7, rot)
@@ -523,6 +527,11 @@ export function buildGrand() {
       root.visible = root.scale.y > 0.02
     }
   })
+  // The walking controller already updates portraits. Flying follows a
+  // separate camera path and must not leave any portrait mid-transition.
+  frames.push((t, camera) => {
+    if (camera.userData.aerial && !camera.userData.lake) portraits(t, camera.position)
+  })
   group('portraits')
   for (let a of sides)
     for (let y of [-7, 0, 7]) {
@@ -538,7 +547,7 @@ export function buildGrand() {
             1.96,
             2.91,
             s === 1 ? 0 : PI,
-            (13 + 7 * y + 64 + i * 2 + j + 3 * a) % 32,
+            corridorPortrait(a, y / 7, i, j),
             j === a,
           )
       }

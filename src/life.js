@@ -1,6 +1,7 @@
 import { laboratory, bottle } from './mist.js'
 import { finish, tex, lathe } from './craft.js'
 import { gateAction } from './spells.js'
+import { conjuredStacks } from './conjured-stacks.js'
 import {
   T,
   PI,
@@ -256,27 +257,8 @@ export function roomLife(name, kind, x, y, z, w, s, k, pot, shelf) {
       )
   }
   if (name === 'Room of Requirement') {
-    for (let a of sides)
-      for (let j of [-1, 0, 1]) {
-        const X = x + j * 4.25,
-          Z = z + 3.24 * a
-        const obj = fx(name, X, y, Z, new T.BoxGeometry(0.69, 4.9, 3.76), 0x44291e, (m, t, u) => {
-          m.scale.y = Math.max(0.005, Math.min(1, u))
-          m.position.y = y + 2.45 * m.scale.y
-        })
-        obj.rotation.y = PI / 2
-        for (let n = 0; n < 9; n++)
-          for (let l = 0; l < 14; l++) {
-            const b = new T.Mesh(
-              new T.BoxGeometry(0.57, 0.41, 0.236),
-              new T.MeshLambertMaterial({
-                color: [0x343848, 0x7b2421, 0xbd8144, 0x35514a][(n + l * 7) % 4],
-              }),
-            )
-            b.position.set(-a * 0.24, n * 0.53 - 2.09, -1.58 + l * 0.243)
-            obj.add(b)
-          }
-      }
+    if (done.has(tasks.findIndex((task) => task[1] === name))) spells.set(name, -2)
+    conjuredStacks(x, y, z, shelf, () => spells.get(name))
   }
   if (kind === 'brew') laboratory(x, y, z, w, () => spells.get(name))
   if (kind === 'brew' || kind === 'kitchen') {
@@ -485,6 +467,11 @@ export function studentLife(p, travel, toggle, notice, snd) {
       return [
         tasks[i][2],
         () => {
+          // The shelves rise at the edge of the rug. Give a reader standing
+          // against either bare wall enough space before the books appear.
+          if (here.name === 'Room of Requirement') {
+            p.z = here.z + T.MathUtils.clamp(p.z - here.z, -2.56, 2.56)
+          }
           done.add(i)
           spells.set(here.name, clock)
           save()

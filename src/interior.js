@@ -269,7 +269,8 @@ const boundVolumes = Array.from({ length: 12 }, (_, k) => {
   g.computeVertexNormals()
   return g
 })
-function shelf(x, y, z, rot = 0, w = 3.5, h = 4) {
+function shelf(x, y, z, rot = 0, w = 3.5, h = 4, { random = rand, fixed = true } = {}) {
+  const between = (a, b) => a + (b - a) * random()
   const put = (m, u, v, t, W, H, D) =>
     box(
       m,
@@ -286,12 +287,12 @@ function shelf(x, y, z, rot = 0, w = 3.5, h = 4) {
   for (let i = 0; i < h - 0.1; i += 0.67) {
     put(wood, 0, i + 0.1, 0, w, 0.115, 0.74)
     for (let l = -w / 2 + 0.09; l < w / 2 - 0.17;) {
-      const W = Math.min(range(0.071, 0.203), w / 2 - l - 0.088),
+      const W = Math.min(between(0.071, 0.203), w / 2 - l - 0.088),
         u = l + W * 0.5
-      const H = range(0.368, 0.538),
+      const H = between(0.368, 0.538),
         v = 0.163 + i + H / 2
-      const k = Math.floor(rand() * 12),
-        offset = range(0.014, 0.099)
+      const k = Math.floor(random() * 12),
+        offset = between(0.014, 0.099)
       put(books[k % 6], u, v, offset, W, H, 0.438)
       add(
         boundVolumes[k],
@@ -313,7 +314,7 @@ function shelf(x, y, z, rot = 0, w = 3.5, h = 4) {
     put(wood, (u * w) / 2, h / 2, 0.35, 0.23, h, 0.23)
     for (let v of [0.13, h - 0.13]) put(gold, (u * w) / 2, v, 0.35, 0.28, 0.088, 0.28)
   }
-  blockAt(x, z, rot ? 0.81 : w, rot ? w : 0.81, y)
+  if (fixed) blockAt(x, z, rot ? 0.81 : w, rot ? w : 0.81, y)
 }
 function table(x, y, z, w, d) {
   contact(x, y, z, w, d)
