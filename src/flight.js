@@ -115,7 +115,7 @@ export function flightsController(p, camera, sound, clear, notice) {
     clear()
     sound.unlock()
     mode(true, true)
-    Object.assign(p, { x: 40, y: 31, z: 78, yaw: 0.44, pitch: -0.162 })
+    Object.assign(p, { x: 42, y: 32, z: 86, yaw: 0.446, pitch: -0.054 })
     body.classList.add('moving')
     sound.chime()
   }
@@ -485,7 +485,7 @@ export function flightsController(p, camera, sound, clear, notice) {
     radar.clearRect(0, 0, 216, 300)
     function dot(pos, color, r) {
       radar.beginPath()
-      radar.arc(108 + (pos.x - cx) * 2.32, 150 + (pos.z - cz) * 2.32, r, 0, 2 * PI)
+      radar.arc(108 + (pos.x - cx) * 2.32, 150 + (pos.z - cz) * 2.32, r, 0, 2 * Math.PI)
       radar.fillStyle = color
       radar.fill()
       radar.lineWidth = 1.5

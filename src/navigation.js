@@ -1,19 +1,21 @@
-import {obstructed} from './clearance.js'
+import { obstructed } from './clearance.js'
 import { crossing, customName, venue } from './plan.js'
 import { groundsWalk, groundsName } from './grounds.js'
 import { tower, towerLocation, towerWalk } from './towers.js'
 import { entries } from './spells.js'
 import { grand, grandWalk, levelOf } from './grand.js'
 import { blockers, places } from './world.js'
-export function walk(x,z,Y){
- const floor=surfaceAt(x,z,Y)
- if(floor===null || floor!==Y || yOnSteps(x,z,Y))return floor
- return obstructed(x,z,Y)?null:floor
+export function walk(x, z, Y) {
+  const floor = surfaceAt(x, z, Y)
+  if (floor === null || floor !== Y || yOnSteps(x, z, Y)) return floor
+  return obstructed(x, z, Y) ? null : floor
 }
-function yOnSteps(x,z,y){
- return (Math.abs(x)>16.15&&Math.abs(x)<25.99&&z<2&&z> -14)||
- (x> -16.76&&x< -10&&Math.abs(z+11.85)<1.23)||
- (Math.hypot(x+46,z+28.5)<3.44 && y>=17.5)
+function yOnSteps(x, z, y) {
+  return (
+    (Math.abs(x) > 16.15 && Math.abs(x) < 25.99 && z < 2 && z > -14) ||
+    (x > -16.76 && x < -10 && Math.abs(z + 11.85) < 1.23) ||
+    (Math.hypot(x + 46, z + 28.5) < 3.44 && y >= 17.5)
+  )
 }
 export function surfaceAt(x, z, Y) {
   if (z > 97.11) return groundsWalk(x, z, Y)
@@ -95,8 +97,7 @@ export function locate(p) {
     return places.find((l) => l.name === 'Cloister Garden')
   if (a < 16)
     return places.find(
-      (l) =>
-        l.name === (p.z > 22 ? 'Stone Bridge' : p.z < -9 ? 'Great Hall' : 'Viaduct Courtyard'),
+      (l) => l.name === (p.z > 22 ? 'Stone Bridge' : p.z < -9 ? 'Great Hall' : 'Viaduct Courtyard'),
     )
   const candidates = places.filter(
     (l) =>
@@ -108,7 +109,8 @@ export function locate(p) {
       Math.abs(l.y - p.y) <= 3.51 &&
       l.x * p.x > 0,
   )
-  if ((p.z >= 2 && p.z <= 8) || (p.z < 2 && a < 26)) return candidates.find((l) => l.type === 'Galleries')
+  if ((p.z >= 2 && p.z <= 8) || (p.z < 2 && a < 26))
+    return candidates.find((l) => l.type === 'Galleries')
   return candidates
     .filter((l) => (p.z - 5) * (l.z - 5) > 0)
     .sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0]

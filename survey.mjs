@@ -6,9 +6,9 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 try {
-  const p = await browser.newPage({ viewport: { width: 972, height: 612 } })
+  const p = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   p.on('pageerror', console.error)
-  p.on('console', (m) => console.log(m.text().slice(0, 260)))
+  p.on('console', (m) => console.log(m.text().slice(0, 720)))
   let out = await build({
     entryPoints: ['src/main.js'],
     bundle: true,
@@ -16,7 +16,7 @@ try {
     write: false,
     loader: {
       '.mp3': 'dataurl',
-      
+
       '.jpg': 'dataurl',
       '.webp': 'dataurl',
       '.svg': 'dataurl',
@@ -56,10 +56,12 @@ try {
   )
   await p.waitForFunction(() => window.visit !== undefined, null, { timeout: 90000 })
   const cases = {
-    lake:{lake:true},vista: { sky: true },
-    arcade:{x:17.5,y:0,z:5,yaw:-Math.PI/2,pitch:.06},
-    viaduct:{x:1.3,y:0,z:69,yaw:.028,pitch:.298},
-    westhall:{x:-18.21,y:0,z:5,yaw:Math.PI/2,pitch:.083},
+    lake: { lake: true },
+    dusk: { lake: true, dusk: true },
+    vista: { sky: true },
+    arcade: { x: 17.5, y: 0, z: 5, yaw: -Math.PI / 2, pitch: 0.06 },
+    viaduct: { x: 1.3, y: 0, z: 69, yaw: 0.028, pitch: 0.298 },
+    westhall: { x: -18.21, y: 0, z: 5, yaw: Math.PI / 2, pitch: 0.083 },
     fromGarden: { x: 73, y: 0, z: 5, yaw: 1.63, pitch: 0.424 },
     fromStones: { x: -103, y: 0, z: 4.2, yaw: -Math.PI / 2, pitch: 0.29 },
     texture: { x: -69, y: 14, z: -59.84, yaw: 0.675, pitch: 0.151 },
@@ -111,9 +113,12 @@ try {
     eagle: { x: -54, y: 24.5, z: -26, yaw: 0, pitch: 0.11 },
   }
   for (let id of process.argv.slice(2)) {
+    if (!cases[id]) throw new Error('Unknown view ' + id)
     await p.evaluate((n) => {
+      if (n.dusk || document.body.classList.contains('moonlight') === false)
+        document.getElementById('hour').click()
       if (n?.sky) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }))
-      else if(!n.lake)window.visit(n)
+      else if (!n.lake) window.visit(n)
       document.body.classList.add('moving')
       if (n.z === -42.62) {
         document.getElementById('portal').click()
@@ -121,7 +126,7 @@ try {
       }
       window.draw()
     }, cases[id])
-    await p.screenshot({ path: '/tmp/' + id + '6.jpg', quality: 93, timeout: 120000 })
+    await p.screenshot({ path: '/tmp/' + id + '7.jpg', quality: 93, timeout: 120000 })
     console.log(id)
   }
 } finally {

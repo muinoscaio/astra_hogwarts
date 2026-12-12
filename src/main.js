@@ -1,7 +1,8 @@
-import {ferryLanding} from './landing.js'
-import {night,illumination,lightVolume,moon,timeControl} from './night.js'
-import {reflections} from './loch.js'
-import {buildClearance} from './clearance.js'
+import { shore } from './shore.js'
+import { ferryLanding } from './landing.js'
+import { night, illumination, lightVolume, moon, timeControl } from './night.js'
+import { reflections } from './loch.js'
+import { buildClearance } from './clearance.js'
 import { campusReady } from './campus.js'
 import { grounds } from './grounds.js'
 import { optics } from './optics.js'
@@ -10,7 +11,19 @@ import { lightRooms } from './lounges.js'
 import { wand, gates, guardReady } from './spells.js'
 import { inhabitants } from './people.js'
 import { buildGrand, grand, portraitsReady } from './grand.js'
-import { T, V, scene, frames, group, finishLights, lion, loaded, places, batches } from './world.js'
+import {
+  visibleAreas,
+  T,
+  V,
+  scene,
+  frames,
+  group,
+  finishLights,
+  lion,
+  loaded,
+  places,
+  batches,
+} from './world.js'
 import { exterior } from './exterior.js'
 import { interior } from './interior.js'
 import { control } from './control.js'
@@ -43,7 +56,7 @@ async function run() {
   scene.add(sun)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -92, right: 92, top: 92, bottom: -92, near: 1, far: 270 })
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.setScalar(software ? 1024 : 2048)
   sun.shadow.normalBias = 0.057
   sun.shadow.bias = -0.00018
   renderer.shadowMap.enabled = true
@@ -67,6 +80,7 @@ async function run() {
   buildGrand()
   grounds()
   ferryLanding()
+  shore()
   buildClearance(batches)
   finishLights()
   lightRooms()
@@ -88,11 +102,11 @@ async function run() {
     then = time
     tick(dt, t)
     const p = camera.position
-    const lake=camera.userData.lake
-    if(lake){
-      const mobile=camera.aspect<1
-      p.set(67,-28.64,94.5)
-      camera.rotation.set(mobile?.318:.301,mobile?.706:.608,0,'YXZ')
+    const lake = camera.userData.lake
+    if (lake) {
+      const mobile = camera.aspect < 1
+      p.set(67, -28.64, 94.5)
+      camera.rotation.set(mobile ? 0.318 : 0.301, mobile ? 0.706 : 0.608, 0, 'YXZ')
     }
     const view = [
       p.x,
@@ -101,10 +115,11 @@ async function run() {
       camera.rotation.x,
       camera.rotation.y,
       canvas.width,
-      canvas.height,night.value,
+      canvas.height,
+      night.value,
       document.querySelector('#spell').className,
     ].join()
-    const air = camera.userData.aerial||lake,
+    const air = camera.userData.aerial || lake,
       cellar = !air && p.y < -0.04 && p.z < 23,
       annex = !air && Math.abs(p.x) > 53.29 && p.z < 24 && p.y < 6.5 && p.y >= 0,
       crossing = !air && p.z > -13.42 && p.z < -9.9 && p.x < -9.4 && p.x > -26 && p.y >= 1,
@@ -116,6 +131,12 @@ async function run() {
       return
     }
     if (prev === view) {
+      // The water panorama has no movement controls. Redraw it at a lower rate
+      // on a software renderer rather than continuously flooding the render queue.
+      if (lake && software && !low && time - (animate.lastDraw || 0) < 1800) {
+        requestAnimationFrame(animate)
+        return
+      }
       if (low && time - lastMove > 160) {
         low = false
         resize()
@@ -123,7 +144,7 @@ async function run() {
         requestAnimationFrame(animate)
         return
       }
-    } else if (prev && software) {
+    } else if (prev && software && !lake) {
       lastMove = time
       if (!low) {
         low = true
@@ -137,7 +158,8 @@ async function run() {
       camera.rotation.x,
       camera.rotation.y,
       canvas.width,
-      canvas.height,night.value,
+      canvas.height,
+      night.value,
       document.querySelector('#spell').className,
     ].join()
     animate.lastDraw = time
@@ -149,11 +171,30 @@ async function run() {
     const indoors = cellar || crossing || (inWing && (p.z < 1.8 || p.z > 8.2 || p.y > 7))
     if (annex) warm.intensity = 1.14
     if (cellar || archive || need) warm.intensity = cellar && Math.abs(p.x) < 12 ? 33 : 20
+    const inDiningHall = !air && !cellar && p.z < -15.82 && Math.abs(p.x) < 11 && p.y < 14
+    const inMatch = document.body.classList.contains('match')
     for (const mesh of batches) {
+      if (inDiningHall) {
+        mesh.visible = mesh.userData.area === 'hall' || (mesh.userData.area === 'gate' && p.z > -30)
+        continue
+      }
       const a = mesh.userData.area
-      if(a==='lakeshore'){mesh.visible=lake||air||(!inside&&p.z>20&&p.z<98);continue}
-      if(lake){
-        mesh.visible=['cliffs','gate','castle','bridge','clockShell','eastern','western','wing-1','wing1'].includes(a)
+      if (a === 'lakeshore') {
+        mesh.visible = lake || air || (!inside && p.z > 20 && p.z < 98)
+        continue
+      }
+      if (lake) {
+        mesh.visible = [
+          'cliffs',
+          'gate',
+          'castle',
+          'bridge',
+          'clockShell',
+          'eastern',
+          'western',
+          'wing-1',
+          'wing1',
+        ].includes(a)
         continue
       }
       if (a === 'archive') {
@@ -173,14 +214,16 @@ async function run() {
         continue
       }
       if (a === 'eastern' || a === 'western') {
-        const near = a === 'eastern' ? p.x > 32 : p.x < -32
+        const alongCorridor = Math.abs(p.z - 5) < 3.35 && p.y < 6.9
+        const edge = alongCorridor ? 14 : 32
+        const near = a === 'eastern' ? p.x > edge : p.x < -edge
         mesh.visible = air || (!inside && !cellar && (near || (!indoors && !inWing)))
         continue
       }
       if (air) {
         mesh.visible =
           !a.startsWith('room') && !['portraits', 'grand', 'towerWing', 'moving'].includes(a)
-        if (document.body.classList.contains('match') && ['gardens', 'hut', 'owls'].includes(a))
+        if (inMatch && !['pitch', 'landscape', 'castle', 'clockShell', 'cliffs'].includes(a))
           mesh.visible = false
         continue
       }
@@ -245,29 +288,35 @@ async function run() {
     ambient.intensity = inside || indoors ? 1.08 : 1.39
     if (inside) scene.fog.density = 0.012
     else scene.fog.density = p.z > 97 ? 0.00384 : 0.0048
-    illumination(sun,ambient,warm,inside,indoors,cellar)
-    if(night.value) scene.fog.density=inside||indoors?.011:lake?.0044:.00397
-    if(lake){
-      warm.intensity=0
-      sun.position.set(-82,110,39)
-      sun.target.position.set(0,0,0)
+    illumination(sun, ambient, warm, inside, indoors, cellar)
+    if (night.value) scene.fog.density = inside || indoors ? 0.011 : lake ? 0.0044 : 0.00397
+    if (lake) {
+      warm.intensity = 0
+      sun.position.set(-82, 110, 39)
+      sun.target.position.set(0, 0, 0)
       sun.target.updateMatrixWorld()
-      renderer.shadowMap.hasCastle=false
-      if(night.value)ambient.intensity=.657
+      renderer.shadowMap.hasCastle = false
+      if (night.value) ambient.intensity = 0.657
     }
+    // Props and lanterns follow the visibility of the rooms that own them.
+    visibleAreas.clear()
+    for (const m of batches) if (m.visible) visibleAreas.add(m.userData.area)
     for (const fn of frames) fn(t, camera)
     const outsideZone = p.z > 95
     if (
-      !lake && !inside &&
+      !lake &&
+      !inside &&
       !inWing &&
-      (!renderer.shadowMap.hasCastle || renderer.shadowMap.zone !== outsideZone||renderer.shadowMap.night!==night.value)
+      (!renderer.shadowMap.hasCastle ||
+        renderer.shadowMap.zone !== outsideZone ||
+        renderer.shadowMap.night !== night.value)
     ) {
       renderer.shadowMap.zone = outsideZone
       const z = outsideZone ? 162 : 0
       sun.target.position.set(0, 0, z)
       sun.target.updateMatrixWorld()
-      renderer.shadowMap.night=night.value
-      if(night.value) sun.position.copy(moon).multiplyScalar(206).add(sun.target.position)
+      renderer.shadowMap.night = night.value
+      if (night.value) sun.position.copy(moon).multiplyScalar(206).add(sun.target.position)
       else sun.position.set(-140, 94, z + 49)
       const w = outsideZone ? 146 : 108
       Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, far: 395 })
@@ -275,8 +324,8 @@ async function run() {
       renderer.shadowMap.needsUpdate = true
       renderer.shadowMap.hasCastle = true
     }
-    if(lake)renderer.shadowMap.needsUpdate=false
-    reflections(renderer,camera,night.value)
+    if (lake) renderer.shadowMap.needsUpdate = false
+    reflections(renderer, camera, night.value)
     drawScene()
     requestAnimationFrame(animate)
   }

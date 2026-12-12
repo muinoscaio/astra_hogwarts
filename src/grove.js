@@ -56,9 +56,9 @@ function card(pal, whole) {
     true,
   )
   mat.emissiveMap = mat.map
-  mat.emissive.set(whole?0x0a0e14:0x14202d)
-  mat.alphaTest = .49
-  mat.color.set(whole?0x546778:0xadbaad)
+  mat.emissive.set(whole ? 0x0a0e14 : 0x14202d)
+  mat.alphaTest = 0.49
+  mat.color.set(whole ? 0x546778 : 0xadbaad)
   return mat
 }
 const leafCards = [card(greens, false), card(rust, false), card(dark, false)]

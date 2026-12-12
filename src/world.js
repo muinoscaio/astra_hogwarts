@@ -104,19 +104,21 @@ export function art(map, lit = false) {
 let data = new Map(),
   region = 'outside'
 export const batches = []
+export const currentArea = () => region
+export const visibleAreas = new Set()
 export function group(name) {
   for (const [material, b] of data) {
     const geo = new T.BufferGeometry()
-    for (const [name, array, size] of [
-      ['position', b.p, 3],
-      ['normal', b.n, 3],
-      ['uv', b.u, 2],
-      ['color', b.c, 3],
-    ])
-      geo.setAttribute(name, new T.Float32BufferAttribute(array, size))
+    // Keep positions and UVs at full precision. Packed normals and linear HDR
+    // colours save 12 bytes per static vertex, without clipping the bright glass.
+    geo.setAttribute('position', new T.Float32BufferAttribute(b.p, 3))
+    geo.setAttribute('normal', new T.Int16BufferAttribute(b.n, 3, true))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2))
+    geo.setAttribute('color', new T.Float16BufferAttribute(b.c, 3))
     geo.setIndex(b.i)
     const mesh = new T.Mesh(geo, material)
     mesh.castShadow = mesh.receiveShadow = !material.isMeshBasicMaterial
+    mesh.matrixAutoUpdate = false
     mesh.userData.area = region
     scene.add(mesh)
     batches.push(mesh)
@@ -155,12 +157,17 @@ export function add(
   temp.updateMatrix()
   nm.getNormalMatrix(temp.matrix)
   tint.set(col)
+  const half = T.DataUtils.toHalfFloat
+  const r = half(tint.r * shade),
+    green = half(tint.g * shade),
+    blue = half(tint.b * shade)
+  const underside = g.type === 'BoxGeometry' && h > 1
   const { position: p, normal: n, uv } = g.attributes
   for (let i = 0; i < p.count; i++) {
     pos.fromBufferAttribute(p, i).applyMatrix4(temp.matrix)
     norm.fromBufferAttribute(n, i).applyNormalMatrix(nm)
     b.p.push(pos.x, pos.y, pos.z)
-    b.n.push(norm.x, norm.y, norm.z)
+    b.n.push((norm.x * 32767) | 0, (norm.y * 32767) | 0, (norm.z * 32767) | 0)
     let u = uv?.getX(i) || 0,
       v = uv?.getY(i) || 0
     if (m.unit) {
@@ -178,8 +185,9 @@ export function add(
       v /= m.unit
     }
     b.u.push(u, v)
-    const s = shade * (g.type === 'BoxGeometry' && p.getY(i) < 0 && h > 1 ? 0.77 : 1)
-    b.c.push(tint.r * s, tint.g * s, tint.b * s)
+    if (underside && p.getY(i) < 0)
+      b.c.push(half(tint.r * shade * 0.77), half(tint.g * shade * 0.77), half(tint.b * shade * 0.77))
+    else b.c.push(r, green, blue)
   }
   if (g.index) for (let i = 0; i < g.index.count; i++) b.i.push(base + g.index.array[i])
   else for (let i = 0; i < p.count; i++) b.i.push(base + i)
@@ -259,26 +267,26 @@ export function finishLights() {
     for (const g of glows) {
       g.dist = (p.x - g.x) ** 2 + (p.z - g.z) ** 2 + (p.y - g.y) ** 2
     }
-    const gallery = p.x < -16 && p.x > -41 && p.z < -14 && p.z > -38
+
     glows.sort((a, b) => a.dist - b.dist)
     for (const g of glows) {
       if (i === pool.length) break
       const dist = g.dist
       if (dist > 10000) break
-      if (gallery !== (g.region === 'grand')) continue
+      if (!visibleAreas.has(g.region)) continue
       if (g.region.startsWith('room') && (dist > 490 || Math.abs(p.y - g.y) > 5.3)) continue
       const s = pool[i++]
       s.visible = true
       s.position.set(g.x, g.y, g.z).lerp(p, Math.min(0.45, (g.size * 0.092) / Math.sqrt(dist)))
-      s.scale.setScalar(g.size * (1 + 0.045 * Math.sin(t * 5 + i)))
+      s.scale.setScalar(g.size * (1 + 0.04 * Math.sin(t * 4.2 + g.x * 2.7 + g.z)))
       s.material.color.set(g.color)
-      s.material.opacity = g.opacity*.58
+      s.material.opacity = g.opacity * (camera.userData.lake ? 0.81 : 0.48)
     }
     while (i < pool.length) pool[i++].visible = false
     let n = 0
     for (const g of glows) {
       if (n >= points.length || g.dist > 190) break
-      if (gallery !== (g.region === 'grand')) continue
+      if (!visibleAreas.has(g.region)) continue
       if (g.size < 2.5 || Math.abs(p.y - g.y) > 4.5) continue
       const l = points[n++]
       l.position.set(g.x, g.y, g.z)

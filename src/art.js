@@ -1,4 +1,4 @@
-import {paneLight} from './night.js'
+import { paneLight } from './night.js'
 import { tex } from './craft.js'
 import {
   T,
@@ -95,10 +95,10 @@ export function glass(k = 0) {
 export function windowAt(x, y, z, w, h, rot = 0, k = 0, detail = true) {
   const sx = Math.sin(rot),
     sz = Math.cos(rot)
-  paneLight(x,y,z,w,h,rot)
-  const lit=Math.sin(x*3.51+y*4.53+z*2.46)
-  const brightness=k===2?.64:k===0?1.83:lit>.64?.49:.11
-  panel(glass(k), x + sx * 0.045, y, z + sz * 0.045, w, h, rot,brightness)
+  paneLight(x, y, z, w, h, rot)
+  const lit = Math.sin(x * 3.51 + y * 4.53 + z * 2.46)
+  const brightness = k === 2 ? 0.64 : k === 0 ? 1.83 : lit > 0.64 ? 0.49 : 0.11
+  panel(glass(k), x + sx * 0.045, y, z + sz * 0.045, w, h, rot, brightness)
   if (detail) {
     box(trim, x + sx * 0.05, y - h / 2, z + sz * 0.05, w + 0.33, 0.16, 0.3, rot)
     for (let a of [-1, 1])

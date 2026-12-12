@@ -17,7 +17,7 @@ try {
     write: false,
     loader: {
       '.mp3': 'dataurl',
-      
+
       '.jpg': 'dataurl',
       '.webp': 'dataurl',
       '.svg': 'dataurl',
@@ -64,6 +64,7 @@ try {
     await p.screenshot({ path: '/tmp/' + name + '.jpg', quality: 94, timeout: 120000 })
     console.log(name, await state())
   }
+  await p.evaluate(() => document.getElementById('enter').click())
   await p.keyboard.press('r')
   await step(30)
   assert((await state()).flying)

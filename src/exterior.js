@@ -1,6 +1,6 @@
-import {firmament} from './loch.js'
+import { firmament } from './loch.js'
 import { crag, highlands, roofscape } from './highlands.js'
-import { additions, clockOutdoors, archiveOutdoors } from './campus.js'
+import { additions, clockExterior, archiveExterior } from './campus.js'
 import { distant } from './grove.js'
 import { spire } from './airspace.js'
 import { garden } from './architecture.js'
@@ -49,12 +49,14 @@ function landscape() {
       r = range(0.66, 1.14),
       x = Math.cos(a) * 61 * r,
       z = -11 + Math.sin(a) * 45 * r
-    const y = -3 - (r - 0.65) * 30, width=range(4,12),height=range(15,21)
+    const y = -3 - (r - 0.65) * 30,
+      width = range(4, 12),
+      height = range(15, 21)
     add(
       boulder,
       rocky,
       x,
-      Math.min(y-15,-1.22*height-.56),
+      Math.min(y - 15, -1.22 * height - 0.56),
       z,
       width,
       height,
@@ -67,10 +69,10 @@ function landscape() {
   for (let i = 0; i < 215; i++) {
     const x = range(-74, 74),
       z = range(24, 38),
-      Y = -5 - (z - 24) * 1.12 + range(-3, .41),
+      Y = -5 - (z - 24) * 1.12 + range(-3, 0.41),
       h = range(2, 10)
     if (Math.abs(x) < 9 || Math.abs(x) > 60) continue
-    distant(x, Y-2.1, z, h * 1.21, i)
+    distant(x, Y - 2.1, z, h * 1.21, i)
   }
   group('castle')
 }
@@ -124,14 +126,16 @@ function tower(x, z, r, h, cap, base = -5, style = 0) {
         false,
       )
     }
-    if(r>=3 && h>18){
-      const u=(j+.5)*2*PI/count, sn=Math.sin(u), cs=Math.cos(u)
-      const R=r+.146
-      box(trim,x+sn*R,h-1.18,z+cs*R,.334,2.244,.317,u)
-      cyl(trim,x+sn*R,h-2.46,z+cs*R,.056,.714,.245,9)
-      if(j%2===0){
-        cyl(roof,x+sn*R,h+1.86,z+cs*R,.543,4.27,.023,12)
-        ball(gold,x+sn*R,h+4.025,z+cs*R,.119)
+    if (r >= 3 && h > 18) {
+      const u = ((j + 0.5) * 2 * PI) / count,
+        sn = Math.sin(u),
+        cs = Math.cos(u)
+      const R = r + 0.146
+      box(trim, x + sn * R, h - 1.18, z + cs * R, 0.334, 2.244, 0.317, u)
+      cyl(trim, x + sn * R, h - 2.46, z + cs * R, 0.056, 0.714, 0.245, 9)
+      if (j % 2 === 0) {
+        cyl(roof, x + sn * R, h + 1.86, z + cs * R, 0.543, 4.27, 0.023, 12)
+        ball(gold, x + sn * R, h + 4.025, z + cs * R, 0.119)
       }
     }
     if (r > 4) {
@@ -171,11 +175,31 @@ function gable(x, y, z, w, d, h) {
   box(iron, x, y + h, z, 0.39, 0.35, d + 0.77)
 }
 function skyline() {
-  tower(-24, -15, 10.6, 42, 31, 14)
+  tower(-24, -15, 10.6, 53, 35, 14)
+  // Openwork lantern ring and the three satellite spires of the west keep.
+  for (let j = 0; j < 32; j++) {
+    const a = ((j + 0.5) * PI) / 16,
+      s = Math.sin(a),
+      c = Math.cos(a)
+    const X = -24 + s * 10.72,
+      Z = -15 + c * 10.72
+    box(trim, X, 50.99, Z, 0.313, 3.91, 0.444, a)
+    arch(-24 + s * 10.77, 48.65, -15 + c * 10.77, 2.11, 2.27, 1.225, a, 0.165, 0.287)
+    cyl(roof, X, 54.45, Z, 0.366, 3.01, 0.031, 10)
+    if (j % 4 === 0) {
+      const x = -24 + 7.54 * s,
+        z = -15 + 7.54 * c
+      cyl(wall, x, 57.54, z, 0.81, 4.68, 0.74, 16)
+      windowAt(x + 0.83 * s, 58.24, z + 0.83 * c, 0.681, 1.47, a, j % 8 === 0 ? 0 : 1, false)
+      cyl(roof, x, 61.72, z, 0.99, 3.83, 0.017, 16)
+    }
+  }
+  cyl(trim, -24, 48.54, -15, 10.71, 0.522, 11.12, 52)
+  cyl(trim, -24, 53.01, -15, 11.27, 0.34, 11.54, 52)
   for (let [x, z, h, r] of [
-    [-32, -9, 47, 2.1],
+    [-32, -9, 51, 2.1],
     [-16, -10, 39, 1.84],
-    [-26, -4.8, 36, 1.68],
+    [-26, -4.8, 39, 1.68],
     [-18, -20, 45, 2.1],
   ])
     tower(x, z, r, h, 10, 23)
@@ -197,27 +221,27 @@ function skyline() {
   for (let s of both) {
     box(wall, 35 * s, 15.8, 5, 38, 3.6, 38)
     box(roof, 35 * s, 17.54, 5, 39, 0.58, 39)
-    for(const level of [.18,6.94,13.82,17.2]){
-      box(trim,35*s,level,24.467,37.86,.311,.425)
-      box(stone,35*s,level-.285,24.391,37.86,.217,.245)
+    for (const level of [0.18, 6.94, 13.82, 17.2]) {
+      box(trim, 35 * s, level, 24.467, 37.86, 0.311, 0.425)
+      box(stone, 35 * s, level - 0.285, 24.391, 37.86, 0.217, 0.245)
     }
     for (let j = 0; j < 19; j++) box(trim, s * (16 + j * 2), 18.18, 24, 1.16, 1.44, 0.72)
     for (let j = 0; j < 8; j++) {
       const x = s * (18.5 + j * 4.72)
       for (let k of [3.5, 10.6, 15.8])
         windowAt(x, k, 24.39, 1.55, k === 15.8 ? 2.4 : 4.68, 0, rand() < 0.56 ? 0 : 1)
-      for(const y of [1.16,8.26]){
-       arch(x,y,24.432,2.34,3.269,1.848,0,.154,.248,trim)
-       box(iron,x,y+1.844,24.48,.053,3.697,.086)
-       box(iron,x,y+2.67,24.48,1.53,.061,.075)
-       if(y>2)ring(trim,x,14.522,24.384,.297,.075)
+      for (const y of [1.16, 8.26]) {
+        arch(x, y, 24.432, 2.34, 3.269, 1.848, 0, 0.154, 0.248, trim)
+        box(iron, x, y + 1.844, 24.48, 0.053, 3.697, 0.086)
+        box(iron, x, y + 2.67, 24.48, 1.53, 0.061, 0.075)
+        if (y > 2) ring(trim, x, 14.522, 24.384, 0.297, 0.075)
       }
       const b = x - s * 2.3
       box(trim, b, 6.4, 24.64, 0.8, 19.5, 1.1)
       for (let y of [3, 9, 15]) box(trim, b, y, 24.64, 1.12, 0.35, 1.34)
       cyl(roof, b, 17.7, 24.64, 0.74, 3.6, 0, 4)
     }
-    tower(s * 53, 23, 4, 22, 13, -6)
+    tower(s * 53, 23, 4, s < 0 ? 23 : 21, s < 0 ? 14 : 10, -6)
     tower(s * 43, 20, 3.5, s < 0 ? 23 : 26, 11, 14)
     tower(s * 16, 22, 3.85, 21, 13, 14)
     tower(s * 16, 24.95, 2.78, 14, 0, -5, 1)
@@ -321,7 +345,7 @@ function bridge() {
   group('bridge')
   stop('Stone Bridge', 0, 0, 86, 0, 0.219, 'Outdoors')
   box(floor, 0, -0.46, 60, 9.6, 0.92, 76)
-  box(rocky,0,-17.68,99,13.32,33.64,7.29)
+  box(rocky, 0, -17.68, 99, 13.32, 33.64, 7.29)
   for (let s of both) {
     box(stone, 4.5 * s, 0.39, 60, 0.72, 0.87, 76)
     box(trim, 4.5 * s, 0.91, 60, 0.89, 0.19, 76)
@@ -337,8 +361,8 @@ function bridge() {
       pool(x * 0.92, 0, z, 6.4, 6.4)
       if (i < 6) {
         arch(x, -34, z + 6, 12, 23, 9.8, PI / 2, 1.3, 1.3, stone)
-        arch(x+s*.42,-34,z+6,10.9,22.97,9.13,PI/2,.386,.75,trim)
-        for(const h of [-1.36,-10.99])box(trim,x,h,z,2.03,.521,3.93)
+        arch(x + s * 0.42, -34, z + 6, 10.9, 22.97, 9.13, PI / 2, 0.386, 0.75, trim)
+        for (const h of [-1.36, -10.99]) box(trim, x, h, z, 2.03, 0.521, 3.93)
         box(stone, x, -17, z, 1.56, 33.5, 3.82)
       }
     }
@@ -363,8 +387,8 @@ export function exterior() {
   spire(-54, -40, 9.51, 39, 18)
   additions()
   group('clockShell')
-  clockOutdoors()
-  archiveOutdoors()
+  clockExterior()
+  archiveExterior()
   bridge()
   group('hall')
 }

@@ -67,4 +67,6 @@ for (let i = 0; i < 100; i++) {
   freeMove(player, v, 0.03)
 }
 assert.equal(player.y, 96)
-console.log('Hoops, aiming, scoring, passes, steals, Snitch, opponents, timer and collision checks passed.')
+console.log(
+  'Hoops, aiming, scoring, passes, steals, Snitch, opponents, timer and collision checks passed.',
+)

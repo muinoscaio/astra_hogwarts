@@ -61,8 +61,7 @@ export const crossing = (x, z, y) => {
 }
 export function customName({ x, z, y }) {
   if (atStairs(x, z, y)) return 'Marble Staircase'
-  if (inLibrary(x, z, y))
-    return z < -56 ? 'Restricted Section' : z < -30 ? 'Library' : 'Library Walkway'
+  if (inLibrary(x, z, y)) return z < -56 ? 'Restricted Section' : z < -30 ? 'Library' : 'Library Walkway'
   if (inSecret(x, z, y) && x > -26.8) return 'Room of Requirement'
   if (below(x, z, y)) return z < -9 ? 'Kitchens' : 'Kitchen Passage'
   if (inAnnex(x, z, y))

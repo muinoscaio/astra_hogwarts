@@ -8,6 +8,14 @@ Arrive by the lake after dark. Click to enter the Entrance Hall, then walk strai
 
 Astra Hogwarts is an unofficial, single-player fan project built with Three.js. The map connects 77 destinations across the castle and grounds. Pick a house and follow nine activities in the student journal, explore at your own pace, or play a three-a-side Quidditch match.
 
+## Inside the castle
+
+| Viaduct Courtyard | The East Wing |
+| --- | --- |
+| ![Rose window and lanterns seen from the courtyard](docs/courtyard.jpg) | ![Students walking under the vaulted ceiling](docs/east-wing.jpg) |
+| **Potions** | **Grand Staircase** |
+| ![Bottles, books and steaming cauldrons](docs/potions.jpg) | ![Moving steps and a passing ghost](docs/grand-staircase.jpg) |
+
 ## Controls
 
 | Action | Keyboard and mouse |
@@ -43,9 +51,11 @@ npm run build
 
 Open `dist/index.html` in your browser. The file includes the game, textures, models, fonts and three original music tracks. You can copy it to another computer and play offline.
 
+To keep a piece of music in a separate offline copy, run `node build.mjs --local /path/to/track.mp3 --title "My soundtrack"`. The personal file goes into `Hogwarts.html` only. The public build in `dist/` keeps the three game tracks.
+
 ### Tests
 
-Run `node match-test.mjs` for the match simulation. The browser tests use Playwright and Chrome. Set `CHROME_PATH` if your Chrome executable is outside the default location, `/usr/bin/google-chrome`.
+Run `node match-test.mjs` for the match simulation and `node flight-test.mjs` for the broom collision checks. The browser tests use Playwright and Chrome. Set `CHROME_PATH` if your Chrome executable is outside the default location, `/usr/bin/google-chrome`.
 
 | Command | Coverage |
 | --- | --- |

@@ -1,4 +1,6 @@
 import {
+  currentArea,
+  visibleAreas,
   T,
   V,
   scene,
@@ -116,6 +118,7 @@ export function prop(id, x, y, z, height, a = 0, collision = false) {
     )
   if (id !== 'fern') contact(x, y, z, W * r * 1.25, D * r * 1.22)
   scene.add(root)
+  root.userData.region = currentArea()
   furnishings.push(root)
   return root
 }
@@ -123,6 +126,7 @@ frames.push((t, c) => {
   const p = c.position
   for (const m of furnishings)
     m.visible =
+      visibleAreas.has(m.userData.region) &&
       Math.abs(m.position.y - p.y) < 6.25 &&
       m.position.distanceToSquared(p) < (m.position.z > -9 && Math.abs(m.position.x) < 16 ? 2200 : 460)
 })

@@ -1,3 +1,4 @@
+import { wingNave, cloisterStonework } from './arcade.js'
 import { tree } from './grove.js'
 import {
   T,
@@ -44,7 +45,6 @@ import {
   textile,
   drape,
   armchair,
-  runner,
   chandelier,
   prop,
   vista,
@@ -57,26 +57,7 @@ import {
 } from './craft.js'
 import { arch, plaque } from './art.js'
 const glass = art(tex.glass)
-export function nave(a, y) {
-  const m = y < 0 ? stone : y > 0 ? plaster : wall
-  for (let j = 0; j < 6; j++) {
-    const X = a * (16 + ((j + 0.5) * 38) / 6)
-    vault(X, y, 5, 38 / 6, 5.41, y < 0 ? 3.61 : 4.14, y < 0 ? 2.01 : 2.34, m, y < 0 ? stone : trim)
-    if (j % 2 === 0) chandelier(X, y + 3.91, 5, 0.606, y < 0 ? 1.66 : 2.58, 6, y < 0 && a < 0)
-    runner(X, y, 5, 2.45, 6.33, 'runner', y < 0 ? 0x7ab4b0 : a === 1 ? 0xb4c1ff : 0xffdaa9, PI / 2)
-    for (let b of S) {
-      const z = 5 + b * 2.49
-      const x = a * (16 + (j * 38) / 6)
-      if (j !== 0 && !(j === 1 && b === 1) && !(j === 3 && b === 1) && !(j === 5 && b === 1)) {
-        column(x, y, z, y < 0 ? 3.67 : 4.23, 0.184, y < 0 ? stone : trim)
-      }
-    }
-  }
-  for (let j = 0; j < 2; j++) {
-    const X = a * (26.67 + 12.67 * j)
-    column(X + 2 * a, y, 7.49, 4.17, 0.195)
-  }
-}
+export { wingNave as nave }
 export function chamber(name, kind, x, y, z, w, s, k) {
   const Z = z - s * 7.49,
     R = s === 1 ? 0 : PI
@@ -384,6 +365,7 @@ export function grandTrim(x, y, z) {
     }
 }
 export function garden() {
+  cloisterStonework()
   for (let s of S)
     for (let j of [-2.81, 13.6]) {
       let X = s * 7.48

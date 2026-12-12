@@ -98,15 +98,28 @@ export function control(camera, renderer) {
     snd = audio()
   const p = { ...places.find((l) => l.name === 'Entrance Hall') },
     body = document.body
-  const lakeView=visible=>{
-    camera.userData.lake=visible
-    body.classList.toggle('lakeside',visible)
+  const lakeView = (visible) => {
+    camera.userData.lake = visible
+    body.classList.toggle('lakeside', visible)
   }
   lakeView(true)
-  el('enter').onclick=()=>{lakeView(false);snd.unlock()}
-  document.addEventListener('click',e=>{
-    if(!e.target.closest('#hour,#sound,#themeButton,#screen'))lakeView(false)
-  },true)
+  el('enter').onclick = () => {
+    lakeView(false)
+    snd.unlock()
+  }
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (camera.userData.lake && e.target.closest('#ride')) {
+        e.stopPropagation()
+        lakeView(false)
+        el('soar').click()
+        return
+      }
+      if (!e.target.closest('#hour,#sound,#themeButton,#screen')) lakeView(false)
+    },
+    true,
+  )
   const magic = new T.PointLight(0xb5e8ff, 0, 20, 1.6)
   scene.add(magic)
   let lit = false,
@@ -197,13 +210,24 @@ export function control(camera, renderer) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
     if (quiz.open) return
     let k = e.code
-    if(k==='KeyN'&&!quiz.open){el('hour').click();return}
-    if(k==='KeyL'&&!modal()&&!flight.flying){
-      clear();document.exitPointerLock?.();body.classList.remove('hidden')
-      lakeView(!camera.userData.lake);return
+    if (k === 'KeyN' && !quiz.open) {
+      el('hour').click()
+      return
     }
-    if(camera.userData.lake&&!['KeyY','KeyB','Tab','ShiftLeft','ShiftRight'].includes(k)){
-      if(k==='Enter'){e.preventDefault();el('enter').click();return}
+    if (k === 'KeyL' && !modal() && !flight.flying) {
+      clear()
+      document.exitPointerLock?.()
+      body.classList.remove('hidden')
+      lakeView(!camera.userData.lake)
+      return
+    }
+    if (camera.userData.lake && !['KeyY', 'KeyB', 'Tab', 'ShiftLeft', 'ShiftRight'].includes(k)) {
+      if (k === 'KeyR') k = 'KeyT'
+      if (k === 'Enter') {
+        e.preventDefault()
+        el('enter').click()
+        return
+      }
       lakeView(false)
     }
     if (!guide.open && !journal.open && !atlas.open) {
@@ -319,7 +343,9 @@ export function control(camera, renderer) {
         advance(dt, p)
         if (s && s.moving !== moving) {
           snd.chime()
-          notice(s.moving ? 'The stairs are turning.' : 'The stairs have locked into place. You can cross.')
+          notice(
+            s.moving ? 'The stairs are turning.' : 'The stairs have locked into place. You can cross.',
+          )
         }
       }
       if (!p.air) portraits(t, p)

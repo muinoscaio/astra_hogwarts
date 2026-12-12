@@ -127,14 +127,15 @@ export function vestibule() {
     column(a * 3.79, 0, -9.97, 6.16, 0.355)
     oil(a * 8.26, 4.22, -14.62, 2.35, 3.84, 0, a === 1 ? 3 : 0)
     // Recess both leaves against the jambs, clear of the lateral stairs.
-    const leaf=a*5.19
-    box(walnut, leaf, 3.26, -14.238, 3.21, 6.52, .22)
-    for (const h of [1,3.14,5.74]) box(brass,leaf,h,-14.072,3.26,.116,.087)
-    for (const b of S)for (const h of [1.53,4.4]){
-      box(oak,leaf+b*.711,h,-14.09,1.22,2.46,.132)
-      box(walnut,leaf+b*.711,h,-14.008,1.008,2.18,.081)
-    }
-    ring(brass,leaf+a*1.07,1.6,-13.89,.147,.038)
+    const leaf = a * 5.19
+    box(walnut, leaf, 3.26, -14.238, 3.21, 6.52, 0.22)
+    for (const h of [1, 3.14, 5.74]) box(brass, leaf, h, -14.072, 3.26, 0.116, 0.087)
+    for (const b of S)
+      for (const h of [1.53, 4.4]) {
+        box(oak, leaf + b * 0.711, h, -14.09, 1.22, 2.46, 0.132)
+        box(walnut, leaf + b * 0.711, h, -14.008, 1.008, 2.18, 0.081)
+      }
+    ring(brass, leaf + a * 1.07, 1.6, -13.89, 0.147, 0.038)
     sconce(a * 9.46, 2.04, -14.6)
   }
   for (let i = 0; i < 4; i++) {
@@ -807,7 +808,7 @@ export function additions() {
   courtyard()
   group('done')
 }
-export function clockOutdoors() {
+export function clockExterior() {
   const x = -54.86,
     z = 5
   box(wall, x + 2.14, 20.87, z, 10.6, 13.77, 12)
@@ -828,7 +829,7 @@ export function clockOutdoors() {
   cyl(brass, x + 2.13, 40.02, z, 0.109, 3)
 }
 // West stacks stand on buttresses above the ravine. The bridge aligns with the fourth floor.
-export function archiveOutdoors() {
+export function archiveExterior() {
   box(stone, -68, -10.62, -48, 18.22, 49.01, 48)
   box(wall, -68, 19.82, -43, 18.24, 11.68, 26.34)
   box(wall, -68, 17.54, -64, 14.31, 7.02, 16.19)

@@ -1,4 +1,4 @@
-import {night} from './night.js'
+import { night } from './night.js'
 import {
   T,
   PI,
@@ -24,7 +24,7 @@ const tau = PI * 2
 export function highlands() {
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { night,stones: { value: rocky.map } },
+    uniforms: { night, stones: { value: rocky.map } },
     vertexShader: `varying vec3 world,normalW;void main(){
   world=position;normalW=normal;
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.0);}`,

@@ -1,7 +1,6 @@
 import { chromium } from 'playwright'
 import { build } from 'esbuild'
 import fs from 'node:fs'
-import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
@@ -26,6 +25,17 @@ window.check=()=>{
  for(let p of places){
   check(p.x,p.z,p.y)
   if(locate(p)!==p)issues.push(p.name)
+  // A destination can have a valid floor while still trapping a player between
+  // props. There must be room to walk at least 90 cm in one direction.
+  const escapable = Array.from({length:16},(_,i)=>i*Math.PI/8).some(angle=>{
+   let y=p.y
+   for(let j=1;j<=13;j++){
+    y=walk(p.x+Math.cos(angle)*j*.07,p.z+Math.sin(angle)*j*.07,y)
+    if(y===null)return false
+   }
+   return true
+  })
+  if(!escapable)issues.push(['trapped',p.name])
  }
  for(const gate of entries){
   if(walk(gate.x,gate.z,gate.y)!==null)issues.push("gate")
@@ -125,7 +135,7 @@ window.check=()=>{
     write: false,
     loader: {
       '.mp3': 'dataurl',
-      
+
       '.webp': 'dataurl',
       '.jpg': 'dataurl',
       '.svg': 'dataurl',
@@ -150,6 +160,8 @@ window.check=()=>{
   await p.setContent(src)
   await p.locator('#load').waitFor({ state: 'detached' })
   const report = await p.evaluate(() => window.check())
+  assert.equal(report.count, 77)
+  assert.deepEqual(report.issues, [])
   console.log(JSON.stringify(report))
   await p.keyboard.press('j')
   await p.screenshot({ path: '/tmp/journal.jpg' })
