@@ -6,7 +6,9 @@
 
 Arrive by the lake after dark. Click to enter the Entrance Hall, then walk straight into the Great Hall for breakfast or turn left to catch a moving staircase. If you’d rather see the towers from above, press **T**.
 
-Astra Hogwarts is an unofficial, single-player fan project built with Three.js. The map connects 77 destinations across the castle and grounds. Pick a house and follow nine activities in the student journal, explore at your own pace, or play a three-a-side Quidditch match.
+Astra Hogwarts is an unofficial, single-player fan project built with Three.js. The map connects 79 destinations across the castle and grounds. Pick a house and follow nine activities in the student journal, explore at your own pace, or play a three-a-side Quidditch match.
+
+The smaller east arch in the Viaduct Courtyard leads to the boathouse. Descend all 176 steps to either pier, or open **M → Ground Floor → Boathouse**. The Wooden Bridge by the Clock Tower leads west to the Stone Circle.
 
 ## Inside the castle
 
@@ -37,6 +39,10 @@ Astra Hogwarts is an unofficial, single-player fan project built with Three.js. 
 | View controls, adjust music volume or choose a local track | **H** |
 
 On a touchscreen, move with the left stick and drag the view to look around. Tap the minimap to travel. Your house and journal progress stay in this browser when local storage is available.
+
+## Personal music
+
+Choose **H → Use my audio** to play one track throughout the walk, flight and match. The public game keeps a copy in this browser’s local storage using IndexedDB. No audio leaves your device. **Restore defaults** removes it and brings back the three original tracks. In private browsing or if saving fails, select your music again next time.
 
 ## Build an offline copy
 

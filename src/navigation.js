@@ -1,3 +1,4 @@
+import {lakeWalk,alongLake} from './lake-route.js'
 import { obstructed } from './clearance.js'
 import { crossing, customName, venue } from './plan.js'
 import { groundsWalk, groundsName } from './grounds.js'
@@ -18,6 +19,8 @@ function yOnSteps(x, z, y) {
   )
 }
 export function surfaceAt(x, z, Y) {
+  const lake=lakeWalk(x,z,Y)
+  if(lake!==undefined)return lake
   if (z > 97.11) return groundsWalk(x, z, Y)
   if (
     entries.some(
@@ -87,6 +90,8 @@ export function surfaceAt(x, z, Y) {
 }
 export function locate(p) {
   if (p.z >= 98) return groundsName(p)
+  const lake=alongLake(p.x,p.z,p.y)
+  if(lake)return venue(lake)
   const special = customName(p)
   if (special) return venue(special)
   if (tower(p.x, p.z)) return towerLocation(p)

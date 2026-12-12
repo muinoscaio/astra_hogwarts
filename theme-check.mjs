@@ -91,6 +91,26 @@ try {
   })
   await playing()
   assert.equal(await title(), 'My track.mp3')
+  const storageStatus = (state) =>
+    page.waitForFunction(
+      (value) => document.getElementById('musicState').dataset.storage === value,
+      state,
+    )
+  if (!local) {
+    await storageStatus('saved')
+    // A blob URL dies with its page. The new document must restore the actual
+    // file before the first interaction and keep it through a flight and match.
+    await page.reload()
+    await page.locator('#load').waitFor({ state: 'detached' })
+    await storageStatus('saved')
+    assert.equal(await title(), 'My track.mp3')
+    assert(await page.evaluate(() => window.tracks.every((audio) => audio.paused)))
+    await page.locator('#enter').click()
+    await playing()
+    await page.keyboard.press('t')
+    assert.equal(await title(), 'My track.mp3')
+    assert(await page.evaluate(() => window.tracks.at(-1).src.startsWith('blob:')))
+  }
   const personal = await page.evaluate(() => {
     const current = window.tracks.at(-1)
     const button = (id) => document.getElementById(id).click()
@@ -106,6 +126,25 @@ try {
   await playing()
   assert.equal(await title(), states.returned)
   await page.waitForFunction(() => window.tracks.filter((track) => !track.paused).length === 1)
+  if (!local) {
+    await storageStatus('cleared')
+    const count = await page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const open = indexedDB.open('astra-hogwarts-audio')
+          open.onerror = () => reject(open.error)
+          open.onsuccess = () => {
+            const db = open.result
+            const request = db.transaction('tracks').objectStore('tracks').count()
+            request.onsuccess = () => resolve(request.result)
+            request.onerror = () => reject(request.error)
+            db.close()
+          }
+        }),
+    )
+    assert.equal(count, 0)
+    console.log('Verified personal music persists across reloads and reset removes the saved file.')
+  }
   assert.deepEqual(errors, [])
   assert.deepEqual(requests, [])
   assert.equal(extraPages, 0)

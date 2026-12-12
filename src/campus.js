@@ -1,3 +1,4 @@
+import { bridgeFootings, station } from './trestle.js'
 import {
   T,
   PI,
@@ -590,7 +591,7 @@ function coveredBridge() {
   stop('Wooden Bridge', -62.63, 0, 5, PI / 2, 0.012, 'Clock Tower Wing')
   stop('Stone Circle', -100, 0, 5, -PI / 2, 0.13, 'Lookout')
   box(floor, -58, -0.32, -1.82, 8, 0.647, 19.64)
-  box(stone, -58, -15.34, -1.82, 7.85, 30, 19.32)
+  bridgeFootings()
   for (let s of S) {
     box(trim, -58, 0.491, s * 9.49 - 1.82, 8.08, 0.988, 0.48)
     box(walnut, -58, 1.02, s * 9.49 - 1.82, 8.12, 0.114, 0.61)
@@ -609,7 +610,7 @@ function coveredBridge() {
     for (let h of [0.18, 0.99, 3.57]) box(walnut, -77.34, h, 5 + a * 2.624, 31.69, 0.193, 0.203)
     box(roof, -77.3, 4.82, 5 + a * 1.65, 32.68, 0.214, 4.22, 0, 1, 0.67 * a)
     for (let i = 0; i < 10; i++) {
-      let x = -61.97 - i * 3.435,
+      let x = station(i),
         Z = 5 + a * 2.625
       box(walnut, x, 1.73, Z, 0.29, 4.31, 0.307)
       beam(oak, [x, 3.34, Z], [x, 6.14, 5], 0.213)
@@ -649,24 +650,32 @@ function coveredBridge() {
         ball(brass, x, 4.375, 5, 0.109, 0.16, 0.109)
         ring(oak, x, 5.404, 5, 0.479, 0.059, PI / 2)
       }
-      beam(walnut, [x, -0.18, Z], [x, -8.4, 5 + a * 1.69], 0.36)
       if (i < 9) {
         for (let b of S) {
           beam(walnut, [x - 1.72 + b * 1.61, 2.19, Z], [x - 1.72 + b * 0.52, 3.62, Z], 0.198)
           beam(wood, [x - 1.72 + b * 1.65, 0.21, Z], [x - 1.72 - b * 1.65, 1.01, Z], 0.109)
-          beam(wood, [x - 1.72 + b * 1.7, -0.35, Z], [x - 1.72 - b * 1.65, -6.93, 5 + a * 1.69], 0.246)
         }
       }
       if (i % 3 === 0) {
+        box(iron, x, 1.434, Z - a * 0.152, 0.168, 0.083, 0.438)
+        beam(iron, [x, 1.202, Z], [x, 1.437, Z - a * 0.293], 0.054)
         lamp(x, 1.49, Z - a * 0.265, 0.775)
         pool(x, 0, Z - a * 0.6, 3)
       }
     }
   }
-  box(walnut, -77, 6.16, 5, 32.26, 0.24, 0.32)
-  for (let j = 0; j < 8; j++)
-    cyl(rocky, -96 + 5 * Math.sin(j * 0.807), -19.16, 5 + 5 * Math.cos(j * 0.807), 10.1, 37, 6.8, 12)
-  cyl(finish('grass', 0xb2ac81, 6), -95, -0.377, 5, 11.16, 0.722, 11.16, 48)
+  box(walnut, -77.3, 6.16, 5, 32.82, 0.24, 0.32)
+  for (const a of S) box(walnut, -77.3, 3.502, 5 + a * 3.256, 32.746, 0.216, 0.21)
+  for (let i = 0; i <= 9; i++) {
+    const x = station(i)
+    box(iron, x, 6.145, 5, 0.194, 0.312, 0.392)
+    for (const a of S) {
+      const z = 5 + 2.785 * a
+      box(iron, x, -0.283, z, 0.326, 0.244, 0.161)
+      box(brass, x, -0.283, z, 0.108, 0.108, 0.184, 0, 1, 0, PI / 4)
+    }
+  }
+  cyl(finish('grass', 0xb2ac81, 6), -95, -0.09, 5, 11.16, 0.148, 11.16, 64)
   for (let i = 1; i < 14; i++) {
     let a = (i * PI) / 7,
       X = -95 + 8.33 * Math.cos(a),

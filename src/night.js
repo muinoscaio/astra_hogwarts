@@ -57,7 +57,7 @@ export function lightVolume() {
   for (const g of glows) {
     if (g.region === 'moving' || g.size < 0.8 || g.z > 105 || g.y < -33) continue
     const s = Math.min(6, g.size)
-    source(g.x, g.y, g.z, Math.min(6.55, 0.8 + 1.14 * s), s * (g.y < -9 ? 66 : 31) * g.opacity, 0)
+    source(g.x, g.y, g.z, Math.min(6.55, 0.8 + 1.14 * s), s * (g.y < -9 ? 45 : 31) * g.opacity, 0)
   }
   for (const p of panes)
     if (p.h > 2.5 && p.w > 1.15) source(p.x, p.y, p.z, Math.min(7, p.w * 2), 93, 1, 1.26)
@@ -112,7 +112,7 @@ export function illumination(sun, ambient, warm, inside, indoors, cellar) {
     sun.intensity = inside || indoors ? 0 : 1.52
     ambient.color.set(0x95bcf6)
     ambient.groundColor.set(0x687899)
-    ambient.intensity = inside || indoors ? (cellar ? 0.77 : 0.75) : 0.52
+    ambient.intensity = inside || indoors ? (cellar ? 0.77 : 0.75) : 0.845
     // Keep just enough fill to read a book or portrait at arm's length.
     warm.color.set(0xffe0ba)
     warm.intensity = Math.min(1.36, warm.intensity * 0.066)

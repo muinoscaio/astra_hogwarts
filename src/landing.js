@@ -1,4 +1,5 @@
 // Old slate ferry landing on the eastern shore. All measurements are in metres.
+import {lakeStairs} from './lake-steps.js'
 import {
   T,
   V,
@@ -64,22 +65,22 @@ function skiff(x, z, heading, size) {
   beam(wood, point(-0.33, 0.51, -2.4), point(0.34, 0.53, 1.12), 0.067)
 }
 function jetty(x, z) {
-  for (let i = 0; i < 21; i++)
+  for (let i = 0; i < 12; i++)
     box(wood, x, -31.36, z + 0.38 * i, 1.54, 0.172, 0.365, 0, 0.85 + Math.sin(i * 15.9) * 0.135)
   for (let s of sides)
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       const X = x + 0.719 * s,
-        Z = z + i * 2.5
+        Z = z + i * 2.032
       cyl(walnut, X, -32.32, Z, 0.117, 3.23, 0.137)
       for (let y of [-30.97, -30.86]) cyl(iron, X, y, Z, 0.147, 0.047)
-      if (i === 3) lamp(X, -30.65, Z, 0.632)
-      if (i < 3)
+      if (i === 2) lamp(X, -30.65, Z, 0.632)
+      if (i < 2)
         tube(
           0x685547,
           [
             [X, -30.9, Z],
-            [X, -31.136, Z + 1.23],
-            [X, -30.9, Z + 2.5],
+            [X, -31.136, Z + 1.01],
+            [X, -30.9, Z + 2.032],
           ],
           0.017,
           8,
@@ -103,7 +104,9 @@ function harbourFog() {
     vec2 st=p.xz*.072+time*vec2(.009,.001);
     float layer=n(st)*.56+n(st*3.13)*.31+n(st*7.78)*.13;
     float mask=smoothstep(2.,23.,distance(p,cameraPosition))*(1.-smoothstep(66.,139.,length(p.xz-vec2(0.,62.))));
-    float alpha=smoothstep(.236,.811,layer)*mask;
+    float viewAngle=abs(normalize(p-cameraPosition).y);
+    float alpha=smoothstep(.236,.811,layer)*mask*(1.-smoothstep(.062,.30,viewAngle));
+    alpha*=1.-smoothstep(8.,27.,cameraPosition.y+32.);
     gl_FragColor=vec4(mix(vec3(.7,.525,.415),vec3(.131,.221,.335),night),alpha*.39);
     #include <colorspace_fragment>
   }`,
@@ -117,7 +120,7 @@ function harbourFog() {
   }
   scene.add(fog)
   frames.push((t, c) => {
-    fog.visible = c.userData.lake || c.userData.aerial || (c.position.z > 20 && c.position.z < 100)
+    fog.visible = c.position.y< -5 && (c.userData.lake || c.userData.aerial || (c.position.z > 20 && c.position.z < 100))
     mat.uniforms.time.value = t
   })
 }
@@ -131,7 +134,7 @@ export function ferryLanding() {
     const x = i * 3.56 - 84,
       z = 26.8 + Math.cos(i * 1.49) * 2.07,
       h = 7.5 + 4.93 * Math.sin(i * 2.03)
-    if (Math.abs(x) < 6 || x > 54) continue
+    if (Math.abs(x) < 6 || x > 4) continue
     add(boulder, rocky, x, base + h * 0.17, z, 5.368, 12.8 + h, 8.26, i, 0.71 + 0.244 * Math.cos(i * 2))
   }
   // The recesses in the lower stone storey shelter the boats.
@@ -203,9 +206,9 @@ export function ferryLanding() {
   rose(X, -17.975, Z + 0.084, 1.018, 0)
   ring(brass, X, -17.975, Z + 0.114, 1.069, 0.073)
   box(iron, X, -14.91, Z - 4.68, 24.5, 0.32, 0.37)
-  for (let a of sides) jetty(X + a * 6.86, Z + 0.99)
+  for (let a of sides) jetty(X + a * 6.86, Z + 4.365)
   skiff(47.82, 49.48, 0.205, 1.068)
-  skiff(38.72, 47.14, -0.17, 0.989)
+  skiff(38.72, 49.73, -0.17, 0.989)
   skiff(27, 55, 0.85, 0.877)
   skiff(33.78, 54.67, 1.4, 0.754)
   for (let i = 0; i <= 6; i++) {
@@ -222,6 +225,7 @@ export function ferryLanding() {
       }
     }
   }
+  lakeStairs()
   harbourFog()
   group('done')
 }

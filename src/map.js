@@ -1,3 +1,4 @@
+import {stairNodes,onLakeside,pierXs} from './lake-route.js'
 import { arrival, tower } from './towers.js'
 import { grand, CX, CZ, flights, levelOf } from './grand.js'
 import { places, PI, rand } from './world.js'
@@ -9,6 +10,7 @@ const area = el('area'),
   mini = el('mini'),
   dial = el('bearing').getContext('2d')
 function getFloor(p) {
+  if(onLakeside(p.x,p.z,p.y))return 0
   if (p.z >= 98) return 101
   if (
     p.air ||
@@ -63,6 +65,8 @@ const labelPositions = {
   'Library Walkway': [-52, -26],
   'Room of Requirement': [-19.7, -42],
   'Stone Circle': [-95, 5],
+  'Boathouse Steps':[11,31],
+  Boathouse:[43,40],
 }
 let currentY = 3.5
 const ink = '#513823'
@@ -218,6 +222,17 @@ function plan(ctx, y) {
     rect(-4.7, 22, 9.4, 76)
     rect(-3.66, 22, 7.32, 76, '#d7b578')
     for (let a of [-1, 1]) for (let i = 0; i < 7; i++) rect(a * 4.56 - 0.96, 23 + i * 12, 1.92, 2, ink)
+    ctx.save()
+    ctx.lineJoin='round'
+    ctx.beginPath()
+    ctx.moveTo(9.25,21)
+    for(const pt of stairNodes)ctx.lineTo(pt.x,pt.z)
+    ctx.lineTo(55,44.68)
+    ctx.lineWidth=4.1;ctx.strokeStyle=ink;ctx.stroke()
+    ctx.lineWidth=3.26;ctx.strokeStyle='#efdaae';ctx.stroke()
+    ctx.restore()
+    rect(31.36,32.7,23.34,10.44)
+    for(const px of pierXs)rect(px-.76,46,1.52,4.9)
     rect(-16, -9, 32, 31)
     rect(-11, -53, 22, 38)
     rect(-11, -15, 22, 6, '#dcb97d')
@@ -367,7 +382,7 @@ export function setupMap(p, travel) {
     list.scrollTop = 0
     el('routeNote').textContent =
       {
-        0: 'Take the Marble Staircase from the Entrance Hall to the Grand Staircase.',
+        0: 'The east arch of the Viaduct Courtyard leads down to the Boathouse.',
         14: 'Take the west passage. The Restricted Section is at the back of the Library.',
         88: 'Walk past the seventh-floor tapestry three times to reveal the Room of Requirement.',
         99: 'The upper landings connect the fourth floor to the towers.',
@@ -416,7 +431,7 @@ export function setupMap(p, travel) {
     compass(p.yaw)
     const m = p.air
       ? {
-          name: p.z >= 98 ? 'Grounds' : p.z > 27 ? 'Viaduct' : 'Hogwarts Castle',
+          name: p.z>=98?'Grounds':p.x< -61&&p.z<31&&p.z> -8?'Wooden Bridge':p.z>27&&p.x>7&&p.x<59&&p.z<80?'Boathouse':p.z>27?'Viaduct':'Hogwarts Castle',
           type: 'Free Flight',
         }
       : locate(p)
@@ -434,7 +449,7 @@ export function setupMap(p, travel) {
     c.drawImage(disc, 0, 0)
     c.save()
     c.translate(170, 170)
-    const s = p.air ? 1.16 : grand(p.x, p.z) ? 8 : p.z > 24 ? 1.84 : p.y > 30 ? 14 : 6.15
+    const s = p.air ? 1.16 : onLakeside(p.x,p.z,p.y)?5.35:grand(p.x, p.z) ? 8 : p.z > 24 ? 1.84 : p.y > 30 ? 14 : 6.15
     c.scale(s, s)
     c.translate(-p.x, -p.z)
     plan(c, getFloor(p))

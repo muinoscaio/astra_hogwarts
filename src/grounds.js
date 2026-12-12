@@ -1,3 +1,4 @@
+import { headland } from './headland.js'
 import grassURL from '../assets/decor/lawn.jpg'
 import { texture } from './world.js'
 import { fire } from './lounges.js'
@@ -32,7 +33,6 @@ import {
   dark,
   roof,
   wall,
-  rocky,
   range,
   rand,
   gold,
@@ -653,7 +653,7 @@ function land() {
   }
   g.computeVertexNormals()
   add(g, grass(0xd1ddac, 6.6), 0, 0, 0)
-  box(rocky, 11, -17, 99, 315, 33.92, 2)
+  headland(altitude, lawnTexture)
 
   strip(
     [

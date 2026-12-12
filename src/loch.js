@@ -59,11 +59,133 @@ vec3 moonlight(vec3 d){
  return mix(result,vec3(.042,.081,.143),.67*exp(-height*8.));
 }
 `
+// Slope and height of a periodic, wind-driven surface. Integer wave vectors
+// meet at the tile boundary, and the mip chain filters small waves at altitude.
+// The independent seed avoids moving anything generated elsewhere in the game.
+function waveField() {
+  const n = 256
+  let seed = 243197
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const phase = Float32Array.from({ length: n }, (_, i) => Math.sin((2 * PI * i) / n))
+  const field = new Float32Array(n * n * 3)
+  for (let i = 0; i < 48; i++) {
+    const k = 3 + random() * 22
+    const angle = (random() - 0.5) * (i % 5 === 0 ? 2.7 : 1.27)
+    const u = Math.round(k * Math.cos(angle)),
+      v = Math.round(k * Math.sin(angle))
+    const origin = Math.floor(random() * n)
+    const amplitude = (0.72 + 0.56 * random()) / (k * 4.9)
+    for (let z = 0; z < n; z++) {
+      let a = origin + z * v
+      for (let x = 0; x < n; x++, a += u) {
+        const index = (z * n + x) * 3
+        const slope = amplitude * phase[(a + 64) & 255]
+        field[index] += u * slope
+        field[index + 1] += v * slope
+        field[index + 2] += k * amplitude * phase[a & 255]
+      }
+    }
+  }
+  const pixels = new Uint8ClampedArray(n * n * 4)
+  for (let i = 0; i < n * n; i++) {
+    pixels[i * 4] = 128 + field[i * 3] * 39
+    pixels[i * 4 + 1] = 128 + field[i * 3 + 1] * 66
+    pixels[i * 4 + 2] = 128 + field[i * 3 + 2] * 39
+    pixels[i * 4 + 3] = 255
+  }
+  const map = new T.DataTexture(new Uint8Array(pixels.buffer), n, n)
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.generateMipmaps = true
+  map.magFilter = T.LinearFilter
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.needsUpdate = true
+  return map
+}
+const waterLevel = -32
 let sea
-const reflection = new T.WebGLRenderTarget(816, 448, { type: T.HalfFloatType })
 const reflectedCamera = new T.PerspectiveCamera()
 const reflectionVP = new T.Matrix4()
 const hasMirror = { value: 0 }
+const fogDensity = { value: 0.004 }
+const waterShader =
+  shared +
+  `
+varying vec3 p;
+uniform sampler2D waves, mirror;
+uniform float hasMirror,lakeDensity;
+uniform vec3 lakeHaze;
+uniform mat4 projMirror;
+
+vec3 wave(vec2 uv){return texture2D(waves,uv).rgb-vec3(128./255.);}
+
+// Approximate the six lamps above the boat slips when no detailed reflection
+// is available. Intersect the reflected ray with the height of the lanterns.
+float harbour(vec2 xz,vec3 ray){
+  vec2 hit=xz+ray.xz*(5.37/max(.045,ray.y));
+  float lamp=clamp(floor((hit.x-31.55)/4.58+.5),0.,5.);
+  vec2 delta=hit-vec2(31.55+4.58*lamp,43.37);
+  return exp(-dot(delta,delta)*1.78)*smoothstep(.04,.32,ray.y)*smoothstep(42.,44.,xz.y);
+}
+
+void main(){
+  vec3 eye=cameraPosition-p;
+  float dist=max(length(eye),.001);
+  vec3 V=eye/dist;
+  vec2 wind=vec2(.62,.7846),crossWind=vec2(-wind.y,wind.x);
+  mat2 toWorld=mat2(wind,crossWind);
+  vec2 uv=p.xz*toWorld;
+  float gust=texNoise(uv*.052-vec2(time*.012,0.));
+  // Longer swells advance faster than the capillary ripples riding on them.
+  // Slight crosswinds and advecting the shorter waves break up parallel trains.
+  vec3 swell=wave(uv*.0307-time*vec2(.042,.004));
+  vec3 chop=wave(mat2(.921,.389,-.389,.921)*uv*.097+ .039*swell.yx-time*vec2(.068,-.006));
+  vec3 small=wave(mat2(.961,-.276,.276,.961)*uv*.318+ .034*chop.xy-time*vec2(.121,.009));
+  vec2 slope=toWorld*((swell.xy*.121+chop.xy*.148+small.xy*.107)*vec2(1.,.637));
+  slope*=.68+.65*gust;
+  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+  float facing=clamp(dot(N,V),0.,1.);
+  vec3 ray=reflect(-V,N);
+  float fresnel=.033+.827*pow(1.-facing,4.64);
+  float crest=clamp(.49+.74*swell.z+.59*chop.z+.27*small.z,0.,1.);
+  vec3 source=mix(normalize(vec3(-.84,.18,-1.)),lunar,night);
+  float tilt=dot(N,source);
+  vec3 deep=mix(vec3(.011,.042,.056),vec3(.0034,.0112,.0202),night);
+  vec3 diffuse=deep*(.55+.31*gust+.57*crest+1.58*(tilt-source.y));
+  vec3 horizon=mix(vec3(.179,.148,.114),vec3(.025,.051,.089),night);
+  vec3 skyLight=mix(vec3(.089,.161,.251),vec3(.004,.012,.029),night);
+  vec3 reflected=mix(horizon,skyLight,smoothstep(0.,.78,ray.y));
+  // Occlusion beneath the arches and next to the quay anchors the surface.
+  float bridge=(1.-smoothstep(3.,12.,abs(p.x)))*smoothstep(18.,36.,p.z)*(1.-smoothstep(89.,100.,p.z));
+  float quay=(1.-smoothstep(9.,17.,abs(p.x-43.)))*(1.-smoothstep(40.,51.,p.z));
+  float cover=1.-.50*max(bridge,quay*smoothstep(29.,41.,p.z));
+  diffuse*=cover;
+  reflected*=cover;
+  float blend=0.;
+  if(hasMirror>.001){
+    vec4 clip=projMirror*vec4(p,1.);
+    vec2 st=clip.xy/max(.001,clip.w)*.5+.5;
+    vec2 offset=vec2(dot(slope,V.zx*vec2(1.,-1.)),dot(slope,V.xz));
+    st+=offset*vec2(.034,.185)*(.52+.48*min(1.,42./dist));
+    vec2 edge=min(st,1.-st);
+    blend=hasMirror*smoothstep(.001,.054,min(edge.x,edge.y))*step(.001,clip.w);
+    reflected=mix(reflected,texture2D(mirror,st).rgb,blend);
+  }
+  // The glitter path is broad along the light's elevation but narrow across it.
+  vec3 across=normalize(cross(vec3(0.,1.,0.),source));
+  vec2 deviation=vec2(dot(ray,across),dot(ray,cross(source,across)));
+  vec2 lobe=deviation*deviation;
+  float visible=smoothstep(.64,.88,dot(ray,source));
+  float halo=.069*exp(-dot(lobe,vec2(22.,5.)));
+  float glint=.88*exp(-dot(lobe,vec2(695.,184.)));
+  vec3 light=mix(vec3(1.,.605,.321),vec3(.567,.787,1.),night);
+  vec3 col=diffuse*(1.-fresnel)+reflected*fresnel;
+  col+=light*(halo+glint)*visible*cover*cover*(.93-.65*blend);
+  col+=vec3(.294,.136,.041)*harbour(p.xz,ray)*(1.-blend);
+  float optical=dist*lakeDensity;
+  float fog=1.-exp(-optical*optical);
+  gl_FragColor=vec4(mix(col,lakeHaze,fog),1.);
+  #include <colorspace_fragment>
+}`
 export function firmament() {
   const uniforms = { sky: { value: sky }, noiseTex: noise, night, time, lunar }
   const dome = new T.Mesh(
@@ -94,47 +216,20 @@ export function firmament() {
     new T.ShaderMaterial({
       uniforms: {
         ...uniforms,
-        mirror: { value: reflection.texture },
+        mirror: { value: null },
+        waves: { value: waveField() },
+        lakeHaze: { value: scene.fog.color },
+        lakeDensity: fogDensity,
         hasMirror,
         projMirror: { value: reflectionVP },
       },
       vertexShader:
         'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-      fragmentShader:
-        shared +
-        `
-   varying vec3 p;
-   uniform sampler2D mirror;
-   uniform float hasMirror;
-   uniform mat4 projMirror;
-   void main(){
-     vec3 d=normalize(p-cameraPosition);
-     vec2 xz=p.xz;
-     vec2 uv=vec2(dot(xz,vec2(-.45,.89)),dot(xz,vec2(.89,.45)));
-     float dist=distance(p,cameraPosition);
-     vec2 drift=time*vec2(.39,-.47);
-     float w1=texNoise(uv*vec2(.55,3.9)+drift);
-     float w2=texNoise(uv*vec2(1.8,9.)-drift*1.72);
-     float wave=w1*.68+w2*.32-.5;
-     vec3 dir=reflect(d,normalize(vec3(.05*wave,1.,.084*(w2-.5))));
-     vec3 col=night>.5?vec3(.035,.081,.138)+.28*pow(max(0.,dot(dir,lunar)),22.):evening(dir);
-     if(hasMirror>.5){
-       vec4 q=projMirror*vec4(p,1.);
-       vec2 st=q.xy/q.w*.5+.5;
-       st+=vec2(.007*(w2-.5),.047*wave)*(.34+min(1.,42./dist));
-       col=mix(col,texture2D(mirror,st).rgb,smoothstep(.0,.035,min(min(st.x,st.y),min(1.-st.x,1.-st.y))));
-     }
-     col=mix(vec3(.008,.026,.044),col,.31+.51*pow(1.+d.y,3.));
-     float highlight=pow(max(0.,dot(dir,lunar)),660.);
-     col+=vec3(.84,.95,1.)*highlight*night;
-     float mist=smoothstep(4.,60.,dist)*(.45+fbm(xz*.113+drift*.16));
-     gl_FragColor=vec4(mix(col,night>.5?vec3(.052,.098,.155):vec3(.265,.203,.178),mist*.51),1.);
-     #include <colorspace_fragment>
-   }`,
+      fragmentShader: waterShader,
     }),
   )
   sea.rotation.x = -PI / 2
-  sea.position.y = -32
+  sea.position.y = waterLevel
   scene.add(sea)
   frames.push((t, c) => {
     dome.position.copy(c.position)
@@ -146,28 +241,109 @@ export function firmament() {
     dome.updateMatrixWorld()
   }
 }
-let last = ''
-export function reflections(renderer, camera, key) {
-  hasMirror.value = 0
-  if (camera.position.y > -15) return
-  hasMirror.value = 1
-  const p = camera.position,
-    dir = camera.getWorldDirection(new T.Vector3())
-  const state = [p.x, p.y, p.z, camera.aspect, camera.fov, dir.x, dir.y, dir.z, night.value, key].join()
-  if (last === state) return
-  last = state
+// Cache the panorama separately so returning to it never reuses a view of
+// the steps. During a walk the previous image is reprojected and faded away.
+// A small new capture is only permitted after the observer has stopped.
+function cache(width, height) {
+  return {
+    width,
+    height,
+    position: new T.Vector3(),
+    rotation: new T.Quaternion(),
+    projection: new T.Matrix4(),
+    target: null,
+  }
+}
+const panorama = cache(816, 448),
+  landing = cache(448, 252)
+const lastEye = new T.Vector3(),
+  lastLook = new T.Quaternion()
+const target = new T.Vector3(),
+  direction = new T.Vector3()
+let stillSince = 0
+
+function capture(renderer, camera, slot, key) {
+  if (!slot.target) {
+    slot.target = new T.WebGLRenderTarget(slot.width, slot.height, {
+      type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
+    })
+  }
   const m = reflectedCamera
   m.copy(camera, false)
-  m.position.y = -64 - p.y
-  dir.y = -dir.y
+  m.position.y = 2 * waterLevel - camera.position.y
+  camera.getWorldDirection(direction)
+  direction.y = -direction.y
   m.up.set(0, -1, 0)
-  m.lookAt(m.position.clone().add(dir))
+  m.lookAt(target.copy(m.position).add(direction))
   m.updateMatrixWorld()
-  reflectionVP.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
   const old = renderer.getRenderTarget()
   sea.visible = false
-  renderer.setRenderTarget(reflection)
-  renderer.render(scene, m)
-  renderer.setRenderTarget(old)
-  sea.visible = true
+  try {
+    renderer.setRenderTarget(slot.target)
+    renderer.render(scene, m)
+  } finally {
+    renderer.setRenderTarget(old)
+    sea.visible = true
+  }
+  slot.position.copy(camera.position)
+  slot.rotation.copy(camera.quaternion)
+  slot.projection.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
+  slot.aspect = camera.aspect
+  slot.fov = camera.fov
+  slot.key = key
+  slot.at = time.value
+}
+
+export function reflections(renderer, camera, key) {
+  fogDensity.value = scene.fog.density
+  hasMirror.value = 0
+  const intro = camera.userData.lake
+  const height = camera.position.y - waterLevel
+  const t = time.value
+  if (!intro && (camera.userData.aerial || height >= 18 || height <= 0)) {
+    stillSince = t
+    return
+  }
+  const slot = intro ? panorama : landing
+  const valid =
+    slot.target && slot.key === key && camera.aspect === slot.aspect && camera.fov === slot.fov
+  const shift = slot.position.distanceTo(camera.position)
+  const angle = slot.rotation.angleTo(camera.quaternion)
+  let strength = 1
+  if (intro) {
+    if (!valid || shift > 0.001 || angle > 0.0001) capture(renderer, camera, slot, key)
+    stillSince = t
+  } else {
+    if (
+      lastEye.distanceToSquared(camera.position) > 0.0016 ||
+      lastLook.angleTo(camera.quaternion) > 0.012
+    ) {
+      lastEye.copy(camera.position)
+      lastLook.copy(camera.quaternion)
+      stillSince = t
+    }
+    const smooth = T.MathUtils.smoothstep
+    const confidence = valid ? (1 - smooth(shift, 0.12, 1.9)) * (1 - smooth(angle, 0.12, 0.71)) : 0
+    const stale = !valid || shift > 0.46 || angle > 0.23
+    if (
+      stale &&
+      t - stillSince > 0.46 &&
+      camera.getWorldDirection(direction).y < 0.55 &&
+      (!slot.target || t - slot.at > 0.94)
+    ) {
+      // A short turn may leave most of the old reflection visible. Carry that
+      // weight into the new sample instead of blinking to open water for a frame.
+      slot.initialWeight = confidence
+      capture(renderer, camera, slot, key)
+      strength = confidence
+    } else {
+      if (!valid) return
+      strength = confidence * T.MathUtils.lerp(slot.initialWeight, 1, smooth(t - slot.at, 0, 0.42))
+    }
+    strength *= 1 - smooth(height, 3.4, 18)
+  }
+  if (strength <= 0.001) return
+  sea.material.uniforms.mirror.value = slot.target.texture
+  reflectionVP.copy(slot.projection)
+  hasMirror.value = strength
 }

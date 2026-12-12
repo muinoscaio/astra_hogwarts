@@ -1,6 +1,6 @@
 # Original score
 
-Astra Hogwarts switches between three original compositions as you walk, fly and play Quidditch. Press **B** to pause or resume sound. Outside a match, press **H** to change the music volume or select a local audio file. The browser plays your file directly on your device.
+Astra Hogwarts switches between three original compositions as you walk, fly and play Quidditch. Press **B** to pause or resume sound. Outside a match, press **H** to change the music volume or select a local audio file. The browser plays your file directly on your device and can remember it between visits. Use **Restore defaults** to remove the saved track.
 
 | Scene | Track | Length |
 | --- | --- | --- |

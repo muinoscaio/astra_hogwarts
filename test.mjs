@@ -11,12 +11,14 @@ try {
     stdin: {
       contents: `
 import './src/main.js'
+import {inspectWaterfront} from './lakeside-check.mjs'
 import {places,blockers,batches,T} from './src/world.js'
 import {walk,locate} from './src/navigation.js'
 import {flights,advance,grandWalk,onStair,step,project} from './src/grand.js'
+import {stairNodes,quay,pierXs} from './src/lake-route.js'
 import {entries,secretPass} from './src/spells.js'
 window.check=()=>{
- const issues=[]
+ const issues=inspectWaterfront(batches,walk)
  function check(x,z,y){
   let h=walk(x,z,y)
   if(h===null)issues.push([x,z,y])
@@ -57,6 +59,11 @@ window.check=()=>{
    height=h
    points.reverse()
   }
+ }
+ const lakesideRoute=[[0,19.41],[9.25,19.41],...stairNodes.map(p=>[p.x,p.z])]
+ for(const px of pierXs){
+    route([...lakesideRoute,[px,44.68],[px,50.24]],0)
+    if(walk(px,50.24,quay)!==quay||walk(px,51.38,quay)!==null)issues.push('pier')
  }
  route([[-39,-26],[-68,-26],[-68,-69]],14)
  route([[0,-11.85],[-21,-11.85],[-21,-16]],0)
@@ -160,7 +167,7 @@ window.check=()=>{
   await p.setContent(src)
   await p.locator('#load').waitFor({ state: 'detached' })
   const report = await p.evaluate(() => window.check())
-  assert.equal(report.count, 77)
+  assert.equal(report.count, 79)
   assert.deepEqual(report.issues, [])
   console.log(JSON.stringify(report))
   await p.keyboard.press('j')

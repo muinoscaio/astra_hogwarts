@@ -52,6 +52,8 @@ function landscape() {
     const y = -3 - (r - 0.65) * 30,
       width = range(4, 12),
       height = range(15, 21)
+    const scaleZ=range(5,13),v=range(.45,1),tilt=range(-.22,.22)
+    if(z+scaleZ>20&&x+width>3)continue
     add(
       boulder,
       rocky,
@@ -60,10 +62,7 @@ function landscape() {
       z,
       width,
       height,
-      range(5, 13),
-      a,
-      range(0.45, 1),
-      range(-0.22, 0.22),
+      scaleZ,a,v,tilt,
     )
   }
   for (let i = 0; i < 215; i++) {
@@ -72,6 +71,7 @@ function landscape() {
       Y = -5 - (z - 24) * 1.12 + range(-3, 0.41),
       h = range(2, 10)
     if (Math.abs(x) < 9 || Math.abs(x) > 60) continue
+    if(x>0){rand();rand();rand();continue}
     distant(x, Y - 2.1, z, h * 1.21, i)
   }
   group('castle')
@@ -140,7 +140,10 @@ function tower(x, z, r, h, cap, base = -5, style = 0) {
     }
     if (r > 4) {
       box(trim, x + s * (r + 0.08), h - 1.1, z + c * (r + 0.08), 0.38, 1.7, 0.55, a)
-      if (j % 2 === 0) box(trim, x + s * r, (h + base) / 2, z + c * r, 0.31, h - base, 0.28, a)
+      if(j%2===0){
+        const u=a+PI/count
+        box(trim,x+Math.sin(u)*r,(h+base)/2,z+Math.cos(u)*r,.308,h-base,.289,u)
+      }
     }
   }
   if (style === 1) {
@@ -225,8 +228,9 @@ function skyline() {
       box(trim, 35 * s, level, 24.467, 37.86, 0.311, 0.425)
       box(stone, 35 * s, level - 0.285, 24.391, 37.86, 0.217, 0.245)
     }
-    for (let j = 0; j < 19; j++) box(trim, s * (16 + j * 2), 18.18, 24, 1.16, 1.44, 0.72)
+    if (s<0)for (let j = 0; j < 19; j++) box(trim, s * (16 + j * 2), 18.18, 24, 1.16, 1.44, 0.72)
     for (let j = 0; j < 8; j++) {
+      if(s>0)continue
       const x = s * (18.5 + j * 4.72)
       for (let k of [3.5, 10.6, 15.8])
         windowAt(x, k, 24.39, 1.55, k === 15.8 ? 2.4 : 4.68, 0, rand() < 0.56 ? 0 : 1)
@@ -241,10 +245,13 @@ function skyline() {
       for (let y of [3, 9, 15]) box(trim, b, y, 24.64, 1.12, 0.35, 1.34)
       cyl(roof, b, 17.7, 24.64, 0.74, 3.6, 0, 4)
     }
-    tower(s * 53, 23, 4, s < 0 ? 23 : 21, s < 0 ? 14 : 10, -6)
-    tower(s * 43, 20, 3.5, s < 0 ? 23 : 26, 11, 14)
-    tower(s * 16, 22, 3.85, 21, 13, 14)
-    tower(s * 16, 24.95, 2.78, 14, 0, -5, 1)
+    tower(s * 53, 23, 4, s < 0 ? 23 : 21, s < 0 ? 14 : 10, -16)
+    tower(s * 43, s<0?20:5.3, 3.5, s < 0 ? 23 : 31, 11, 14)
+    if(s<0) {
+      tower(-16,22.68,3.4,22,12,-14)
+    }else{
+      tower(16.51,24.42,3.33,21.89,7.44,-16)
+    }
   }
   // Astronomy Tower and open observation deck
   spire(37, -26, 8.6, 52, 16)
@@ -298,10 +305,17 @@ function skyline() {
   }
   stop('Astronomy Tower', 30.7, 44.1, -24.3, 1.815, -0.115, 'Towers')
   group('gate')
-  // corpo central
+  // Viaduct gate and lower arch to the Boathouse.
   for (let s of both) {
-    box(wall, s * 9, 5, 22, 12, 10, 0.88)
-    for (let j = 0; j < 3; j++) windowAt(s * (5 + j * 3.6), 5, 22.49, 1.75, 5.35, 0, 0)
+    if(s===1){
+      door(9.25,0,22,12.5,10,3.67,0,.88)
+      for(const X of [6.55,12.14])windowAt(X,6.53,22.49,1.25,4.617,0,0)
+      rose(9.25,7.675,22.511,1.506)
+      arch(9.25,0,21.544,3.76,2.99,2.25,PI,.255,.35)
+    }else{
+      box(wall, s * 9, 5, 22, 12, 10, 0.88)
+      for(let x of [7.84,10.12,12.4])windowAt(-x,5,22.49,1.75,5.35,0,0)
+    }
     box(trim, s * 9, 10.07, 22, 12, 0.44, 1.27)
     for (let i = 0; i < 6; i++) box(trim, s * (4 + i * 2), 10.79, 22, 1, 1.15, 0.84)
     tower(5.2 * s, 23, 1.4, 13, 5.5, 0)
@@ -328,7 +342,7 @@ function skyline() {
   }
   garden()
   stop('Viaduct Courtyard', 0, 0, 18, 0, 0.18)
-  gable(0, 16, -31, 22, 44, 10.8)
+  gable(0,16,-31,22,44,14.52)
   for (let s of both) {
     tower(10.8 * s, -9, 1.66, 20, 9, s < 0 ? 5.42 : -5)
     blockAt(10.8 * s, -9, 3.3, 3.3)
@@ -339,7 +353,7 @@ function skyline() {
       cyl(roof, s * 11.37, 17.53, z, 0.89, 4.45, 0, 4)
     }
   }
-  tower(0, -31, 1.38, 29, 9, 24)
+  tower(0,-31,1.64,34.27,8.94,25)
 }
 function bridge() {
   group('bridge')

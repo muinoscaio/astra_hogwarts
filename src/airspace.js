@@ -17,6 +17,7 @@ const surfaces = new Set([
   'western',
   'bridge',
   'cliffs',
+  'lakeshore',
   'landscape',
   'gardens',
   'hut',
