@@ -20,13 +20,14 @@ export function optics(renderer, scene, camera, software) {
       depthMap: { value: rt.depthTexture },
       size: { value: size },
       proj: { value: proj },
+      clipPlanes: { value: new T.Vector2(camera.near, camera.far) },
     },
     depthWrite: false,
     depthTest: false,
     vertexShader: 'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `
- uniform sampler2D hdr,depthMap;uniform vec2 size,proj;varying vec2 coord;
- vec3 at(vec2 uv){float d=texture2D(depthMap,uv).r;float z=33.6/(840.-d*839.96);return vec3((uv*2.-1.)*proj*z,-z);}
+ uniform sampler2D hdr,depthMap;uniform vec2 size,proj,clipPlanes;varying vec2 coord;
+ vec3 at(vec2 uv){float d=texture2D(depthMap,uv).r;float z=(clipPlanes.x*clipPlanes.y)/(clipPlanes.y-d*(clipPlanes.y-clipPlanes.x));return vec3((uv*2.-1.)*proj*z,-z);}
  float ao(vec2 uv,vec3 p,float noise){
   if(p.z< -34.||p.z>-.38)return 1.;
   vec2 dx=vec2(1./size.x,0.),dy=vec2(0.,1./size.y);
@@ -61,6 +62,7 @@ export function optics(renderer, scene, camera, software) {
   })
   pass.add(new T.Mesh(new T.PlaneGeometry(2, 2), material))
   return () => {
+    material.uniforms.clipPlanes.value.set(camera.near, camera.far)
     renderer.getDrawingBufferSize(size)
     rt.setSize(size.x, size.y)
     proj.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5])

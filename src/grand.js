@@ -60,6 +60,13 @@ export const grand = (x, z) => x < -16 && z < -14
 export const levelOf = (y) => Math.max(0, Math.min(8, Math.round(y / spacing) + 1))
 const sides = [-1, 1]
 let elapsed = 0
+// Use the same endpoints for the retracting balustrades and for collision.
+function landingGap(x, z, j) {
+  function offset(f, d) {
+    return f ? Math.hypot(f.x - Math.sin(f.angle) * d - x, f.z - Math.cos(f.angle) * d - z) : Infinity
+  }
+  return Math.min(offset(flights[j], start), offset(flights[j - 1], end))
+}
 export function project(f, x, z) {
   const X = x - f.x,
     Z = z - f.z,
@@ -84,21 +91,23 @@ export function grandWalk(x, z, y) {
   if (X > 11.26 || (Z > 11.27 && !(z > -15 && Math.abs(x + 21) < 0.86 && Math.abs(y) === 3.5)))
     return null
   for (const f of flights) {
-    if (y < f.y - 0.01 || y > f.y + spacing + 0.01) continue
+    // Moving flights carry their existing rider in step(). A new rider must
+    // wait until the flight lines up with the landing again.
+    if (f.moving || y < f.y - 0.01 || y > f.y + spacing + 0.01) continue
     const { u, d } = project(f, x, z)
     if (d < start - 0.1 || d > end + 0.1 || Math.abs(u) > 1.12) continue
-    if (
-      f.moving &&
-      (d < start + 0.22 || d > end - 0.22) &&
-      Math.abs(y / spacing - Math.round(y / spacing)) < 0.01
-    )
-      continue
     let h = f.y + spacing * T.MathUtils.clamp((d - start) / span, 0, 1)
     if (Math.abs(h - y) < 0.092) return h
   }
   const base = (levelOf(y) - 1) * spacing
   if (Math.abs(base - y) > 0.045) return null
   if (Math.max(X, Z) < 9.1 && Math.min(X, Z) < edge) return null
+  if (Math.min(X, Z) < edge + 0.34 && Math.max(X, Z) < radius + 1.83) {
+    const gateX = CX + Math.sign(x - CX) * (X < Z ? edge : radius)
+    const gateZ = CZ + Math.sign(z - CZ) * (X < Z ? radius : edge)
+    if (landingGap(gateX, gateZ, levelOf(y)) > 0.04 || Math.abs(Math.max(X, Z) - radius) > 1.05)
+      return null
+  }
   return base
 }
 export function advance(dt, p, manual = false) {
@@ -113,6 +122,9 @@ export function advance(dt, p, manual = false) {
       }
     }
     if (elapsed >= f.next && !f.moving) {
+      // Neighbouring stairs sweep through the same space over the atrium.
+      // Simultaneous turns take away headroom on the lower flight.
+      if (flights[f.i - 1]?.moving || flights[f.i + 1]?.moving) continue
       let { d, u } = project(f, p.x, p.z)
       const close =
         Math.abs(u) < 1.55 && d > start - 0.72 && d < end + 0.72 && p.y >= f.y && p.y <= f.y + spacing
@@ -249,7 +261,7 @@ function baluster(x, y, z, scale = 1) {
 }
 function post(x, y, z) {
   turned(walnut, x, y, z, 1.04, 0.215)
-  for (let a of [0.1, 0.84, 1.06]) box(a === 0.84 ? wood : trim, x, y + a, z, 0.415, 0.093, 0.415)
+  for (let a of [0.1, 0.84, 1.06]) cyl(a === 0.84 ? wood : trim, x, y + a, z, 0.228, 0.088, 0.218, 16)
   ball(brass, x, y + 1.22, z, 0.145)
 }
 function flight(i) {
@@ -388,7 +400,7 @@ function gallery(k) {
         CX + (r ? s * 9.7 : 0),
         y + 0.018,
         CZ + (r ? 0 : s * 9.7),
-        20.95,
+        r ? 17.87 : 20.95,
         0.026,
         1.53,
         r,
@@ -399,7 +411,7 @@ function gallery(k) {
           CX + (r ? s * 9.7 + a * 0.68 : 0),
           y + 0.035,
           CZ + (r ? 0 : s * 9.7 + a * 0.68),
-          20.76,
+          r ? 17.87 : 20.76,
           0.012,
           0.04,
           r,
@@ -441,7 +453,7 @@ export function buildGrand() {
   }
   for (let k = 0; k < 4; k++) {
     const r = 2.8 - k * 0.45,
-      h = 26 + k * 0.97
+      h = 27.33 + k * 0.719
     ring(brass, CX, h, CZ, r, 0.064, 0, PI / 2)
     for (let j = 0; j < 16; j++) {
       const x = CX + Math.cos((j * PI) / 8) * r,
@@ -454,10 +466,11 @@ export function buildGrand() {
     const y = (j - 1) * spacing
     for (let a of sides)
       for (let b of sides) {
-        const X = CX + a * 8.36,
-          Z = CZ + b * 8.36
-        for (let v of [0, 0.18]) box(brass, X, y + v, Z, 0.45, 0.066, 0.45)
-        lamp(X, y + 0.18, Z, 0.96)
+        const X = CX + a * 8.11,
+          Z = CZ + b * 8.11
+        turned(walnut, X, y, Z, 0.833, 0.167)
+        cyl(brass, X, y + 0.842, Z, 0.201, 0.095, 0.258, 16)
+        lamp(X, y + 0.911, Z, 0.87)
       }
     stop(
       j === 2 ? 'Grand Staircase' : 'Landing · ' + destinations[j],
@@ -505,9 +518,7 @@ export function buildGrand() {
         }
   frames.push(() => {
     for (const { root, x, z, j } of rails) {
-      const meets = (f, d) =>
-        f ? Math.hypot(f.x - Math.sin(f.angle) * d - x, f.z - Math.cos(f.angle) * d - z) : 9
-      const dist = Math.min(meets(flights[j], start), meets(flights[j - 1], end))
+      const dist = landingGap(x, z, j)
       root.scale.y = Math.max(0.001, Math.min(1, (dist - 0.19) / 1.09))
       root.visible = root.scale.y > 0.02
     }

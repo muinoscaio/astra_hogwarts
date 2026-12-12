@@ -6,7 +6,9 @@
 
 Press **T** to start above the viaduct facing the castle. Aim with the mouse and hold **W** to fly toward the towers. Turn back over the bridge to find the pitch beyond the gardens.
 
-Press **R** to mount where you stand. Indoors, the broom hovers low and follows the stairs and corridors. Land before using your wand or interacting with a portrait. Outdoors, move over open grass, the bridge or the courtyard and press **R** for an automatic descent. Rooftops are off limits for landing.
+Press **R** to mount where you stand. Hold **Space** to climb or **C** to dive. There is no altitude cap in free flight. You can fly over roofs, through open doorways and between the piers below the viaduct. Use the same controls indoors and slow down around the moving stairs.
+
+Press **R** above a walkable spot to land. The whole descent needs to be clear. Steer to cancel an automatic landing. If you lose sight of the castle, press **T** to return above the bridge or choose a location on the map.
 
 | Action | Control |
 | --- | --- |
@@ -32,4 +34,4 @@ Press **Q**, pick your house and start the match. This is a single-player, three
 
 Use **Q** to pause, restart or leave. Leaving returns you to where you were before the match.
 
-The [score](music/CREDITOS.md) changes automatically between exploration, flight and Quidditch. Open **H** outside a match to adjust music volume or choose your own audio file.
+The main theme continues as you play. Open **H** outside a match to adjust the volume or select **Follow the scene** to switch music automatically between exploration, flight and Quidditch.

@@ -11,12 +11,14 @@ try {
     stdin: {
       contents: `
 import './src/main.js'
+import {checkFlightRoutes} from './flight-routes.mjs'
 import {inspectWaterfront} from './lakeside-check.mjs'
 import {places,blockers,batches,T} from './src/world.js'
 import {walk,locate} from './src/navigation.js'
 import {flights,advance,grandWalk,onStair,step,project} from './src/grand.js'
 import {stairNodes,quay,pierXs} from './src/lake-route.js'
 import {entries,secretPass} from './src/spells.js'
+window.airChecks=checkFlightRoutes
 window.check=()=>{
  const issues=inspectWaterfront(batches,walk)
  function check(x,z,y){
@@ -166,6 +168,12 @@ window.check=()=>{
   })
   await p.setContent(src)
   await p.locator('#load').waitFor({ state: 'detached' })
+  const routes = await p.evaluate(() => window.airChecks())
+  console.log('Free flight through the rendered castle', routes)
+  assert(routes.samples >= 206)
+  assert.deepEqual(routes.failed, [])
+  assert.deepEqual(routes.descentProblems, [])
+  assert.deepEqual(routes.spawns, [])
   const report = await p.evaluate(() => window.check())
   assert.equal(report.count, 79)
   assert.deepEqual(report.issues, [])

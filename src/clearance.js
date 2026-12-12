@@ -4,6 +4,8 @@ const tiles = new Map()
 const cell = (x) => Math.floor(x / 1.6)
 const key = (x, z, h) => x + 512 * z + 262144 * h
 const floors = {
+  grand: [-3.5, 0, 3.5, 7, 10.5, 14, 17.5, 21, 24.5],
+  portraits: [-7, 0, 7],
   wing1: [-7, 0, 7],
   'wing-1': [-7, 0, 7],
   gate: [0],

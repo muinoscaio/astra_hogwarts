@@ -1,99 +1,80 @@
 import assert from 'node:assert/strict'
-import { BoxGeometry, Vector3 } from 'three'
 import {
-  buildAirspace,
-  clearHeight,
-  flightFloor,
-  safeDescent,
-  freeMove,
-  outside,
-} from './src/airspace.js'
+  BoxGeometry,
+  TorusGeometry,
+  CylinderGeometry,
+  Vector3,
+  Mesh,
+  Group,
+  MeshBasicMaterial,
+} from 'three'
+import { buildAirspace, clearPath, safeDescent, freeMove, WATER } from './src/airspace.js'
 import { rings } from './src/match.js'
-
-function box(area, x, y, z, width, height, depth) {
-  return {
-    userData: { area },
-    material: {},
-    geometry: new BoxGeometry(width, height, depth).translate(x, y, z),
-  }
+function block(x, y, z, w, h, d) {
+  const mesh = new Mesh(new BoxGeometry(w, h, d))
+  mesh.position.set(x, y, z)
+  mesh.userData.area = 'bridge'
+  return mesh
 }
-
-buildAirspace([
-  box('castle', 14, 18, -10, 12, 2, 7),
-  box('castle', 13, 26, -10, 0.48, 16, 0.48),
-  box('castle', 0, 15, 22, 9, 7, 7),
-  box('pitch', 43, 9, 173, 5, 6, 8),
-  box('landscape', -82, 12, 161, 8, 7, 8),
-  box('moving', 0, 55, 56, 6, 6, 6),
-])
-
-assert(clearHeight(14, -10) > 19)
-assert(clearHeight(13, -10) > 34)
-assert(clearHeight(-82, 161) > 15.5)
-assert.equal(clearHeight(0, 56), 0)
-assert(!outside({ x: -21, y: 3.5, z: -11 }))
-assert(!outside({ x: 43, y: 9, z: 173 }))
-assert(!outside({ x: -28, y: 18, z: 121 }))
-assert(outside({ x: 0, y: 0, z: 86 }))
-
-// Even at boost speed and the longest render interval, the broom reaches
-// the obstacle without popping up onto the roof.
-const rider = new Vector3(13, 25, -15)
-freeMove(rider, new Vector3(0, 0, 46), 0.18)
-assert(rider.z < -10 && rider.z > -11.5)
-assert.equal(rider.y, 25)
-freeMove(rider, new Vector3(0, 25, 0), 0.5)
-freeMove(rider, new Vector3(0, 0, 46), 0.18)
-assert(rider.z > -10)
-
-assert.equal(flightFloor(0, 22, 1), 0)
-assert(flightFloor(0, 22, 20) > 18)
-assert(safeDescent(0, 22, 1, 0))
-assert(!safeDescent(0, 22, 20, 0))
-assert(!safeDescent(80, 130, 20, 0))
-assert(safeDescent(80, 130, 4, 0))
-const gate = new Vector3(0, 1, 26)
-freeMove(gate, new Vector3(0, 0, -46), 0.18)
-assert(gate.z < 18 && gate.y === 1)
-gate.set(0, 1, 22)
-freeMove(gate, new Vector3(0, 40, 0), 0.18)
-assert(gate.y > 2 && gate.y < 3)
-const stadium = new Vector3(39, 1, 173)
-freeMove(stadium, new Vector3(46, 0, 0), 0.18)
-assert(stadium.x > 47 && stadium.y === 1)
-
+function move(start, velocity, t) {
+  const p = new Vector3(...start)
+  freeMove(p, new Vector3(...velocity), t)
+  return p
+}
+const deck = block(0, 0, 65, 9, 0.5, 40)
+const floor = block(0, -19.15, 65, 6, 0.3, 12)
+const pillar = block(1, -16, 70, 0.25, 32, 0.35)
+const roof = block(0, 16, 65, 12, 0.1, 14)
+const pole = block(0, 26, 65, 0.07, 20, 0.07)
+const opening = block(62, 8, 55, 16, 0.05, 16)
+buildAirspace([deck, floor, pillar, roof, pole, opening])
+assert(move([-12, -14, 65], [46, 0, 0], 0.55).x > 13, 'cannot cross below bridge')
+assert(move([-12, -14, 70], [46, 0, 0], 0.55).x < 0.9, 'tunnelled through pier')
+assert(move([-12, 7, 65], [46, 0, 0], 0.55).x > 13, 'blocked between bridge and roof')
+assert(move([3, 7, 65], [0, 42, 0], 0.46).y < 14.1, 'went through ceiling')
+assert(move([3, 27, 65], [0, -40, 0], 0.46).y > 15, 'fell through roof')
+assert(move([3, -12, 65], [0, 38, 0], 0.46).y < -2, 'passed through bridge from below')
+assert(move([0, -6, 65], [0, -46, 0], 0.75).y > -19.29)
+assert(move([-5, 22, 65], [46, 0, 0], 0.24).x < -0.2, 'missed narrow vertical obstacle')
+assert(move([-5, 22, 65.39], [46, 0, 0], 0.24).x > 5, 'blocked next to a pole')
+assert(move([200, 130, 300], [0, 42, 0], 1).y > 170)
+assert(move([145, 185, 266], [40, 0, 28], 1).z > 290)
+assert(move([36, -23, 84], [0, -44, 0], 0.6).y === WATER)
+assert(safeDescent(62, 55, 4, 0))
+assert(!safeDescent(62, 55, 14, 0))
+assert(!safeDescent(62, 55, 14, null))
+assert(clearPath(new Vector3(6, -20, 66), new Vector3(6, -4, 66)))
+const hoopData = []
+for (const center of rings.flat()) {
+  const ring = new Mesh(new TorusGeometry(1.58, 0.119, 10, 64))
+  ring.position.copy(center)
+  const support = new Mesh(new CylinderGeometry(0.119, 0.176, center.y - 1.49, 16))
+  support.position.set(center.x, (center.y - 1.49) / 2, center.z)
+  hoopData.push(ring, support)
+}
+buildAirspace(hoopData)
 for (const hoop of rings.flat()) {
-  const centre = hoop.clone().add(new Vector3(0, -1.69, 4))
-  const rim = centre.clone().add(new Vector3(1.58, 0, 0))
-  const pole = centre.clone().setY(2)
-  for (const p of [centre, rim, pole]) freeMove(p, new Vector3(0, 0, -46), 0.18)
-  assert(centre.z < hoop.z)
-  assert(rim.z > hoop.z)
-  assert(pole.z > hoop.z)
+  const x = hoop.x,
+    z = hoop.z,
+    y = hoop.y - 1.69
+  assert(move([x, y, z + 4], [0, 0, -46], 0.18).z < z)
+  assert(move([x + 1.58, y, z + 4], [0, 0, -46], 0.18).z > z)
+  assert(move([x, 2, z + 4], [0, 0, -46], 0.18).z > z)
 }
-
-for (const [start, velocity] of [
-  [
-    [0, 0.7, -1],
-    [0, 0, -46],
-  ],
-  [
-    [7, 0.7, 5],
-    [46, 0, 0],
-  ],
-  [
-    [-7, 0.7, 5],
-    [-46, 0, 0],
-  ],
-]) {
-  const rider = new Vector3(...start)
-  let entries = 0
-  freeMove(rider, new Vector3(...velocity), 0.18, () => {
-    entries++
-    return true
-  })
-  assert.equal(entries, 1)
-}
+// Motion must follow the actual transform, not the initial pose.
+const parent = new Group(),
+  panel = block(0, 1, 0, 5, 4, 0.125)
+parent.add(panel)
+parent.position.set(-24, 3.5, -30)
+panel.userData.area = 'moving'
+buildAirspace([panel])
+assert(move([-24, 3.5, -28], [0, 0, -46], 0.11).z > -30)
+parent.position.x += 8
+assert(move([-24, 3.5, -28], [0, 0, -46], 0.11).z < -30)
+const foliage = block(5, 4, 77, 4, 9, 0.1)
+foliage.material = new MeshBasicMaterial({ alphaTest: 0.45 })
+buildAirspace([foliage])
+assert(move([5, 2, 80], [0, 0, -46], 0.18).z < 77)
 console.log(
-  'Flight checks passed for rooftops, tree crowns, gate clearances, hoops and all three courtyard entrances.',
+  '3D free flight passed for open space, bridge spans, ceilings, slender posts, water, landing, hoops and moving geometry.',
 )

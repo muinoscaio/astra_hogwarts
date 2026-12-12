@@ -1,29 +1,19 @@
-import { T, V, batches } from './world.js'
+import { T, V, batches, scene } from './world.js'
 import { Match, aimRing, rings, houses, tints, length, confine, cx, cz } from './match.js'
 import { gear } from './brooms.js'
-import { buildAirspace, flightFloor, safeDescent, outside, freeMove, propel } from './airspace.js'
+import { buildAirspace, safeDescent, flightRegion, freeMove, propel } from './airspace.js'
 import { walk } from './navigation.js'
-import { step, grand } from './grand.js'
+import { stairSurface, quay } from './lake-route.js'
+import { entries } from './spells.js'
+import { flights, project } from './grand.js'
 import { currentHouse } from './life.js'
 const el = (id) => document.getElementById(id)
 const clamp = T.MathUtils.clamp
-// Leave room for the rider under door heads and the next flight of stairs.
-// Taper the lift before reaching low openings rather than dropping on contact.
-function hoverLimit(p) {
-  const { x, y, z } = p,
-    a = Math.abs(x)
-  if (grand(x, z)) {
-    const portrait = Math.hypot(x + 29, z + 46)
-    return 0.28 + 0.34 * T.MathUtils.smoothstep(portrait, 1.2, 3.15)
-  }
-  if (z < 2.5 && a > 15.4 && a < 26.4) return 0.46
-  if (a < 16.8 && a > 8 && Math.abs(z + 11.85) < 1.9) return 0.46
-  if (y === 0 && a < 10 && z < -9) return 0.81 + 1.49 * T.MathUtils.smoothstep(-z, 15.1, 20)
-  if (z > 98 && Math.hypot(x + 59, z - 171) < 9) return 0.48
-  return 0.94
-}
 export function flightsController(p, camera, sound, clear, notice) {
-  buildAirspace(batches)
+  const props = scene.children
+    .filter((o) => o.userData.region || o.userData.terrain)
+    .map((o) => [o, o.userData.region || 'terrain'])
+  buildAirspace(batches, [...props, ...entries.map((e) => [e.hinge, 'door'])])
   const body = document.body,
     kit = gear(camera),
     v = new V(),
@@ -31,14 +21,9 @@ export function flightsController(p, camera, sound, clear, notice) {
     dialog = el('quidditch')
   let flying = false,
     game = null,
-    openAir = false,
-    lift = 0,
-    desiredLift = 0.43,
-    descentStart = 0,
-    descentHeight = 0,
     bank = 0,
     prior = null,
-    landing = false
+    landing = null
   let messageTime = 0,
     boost = 100,
     house = 0
@@ -47,82 +32,91 @@ export function flightsController(p, camera, sound, clear, notice) {
     if (!document.pointerLockElement && game && !dialog.open && !game.ended) menu()
   })
   const here = () => ({ x: p.x, y: p.y, z: p.z, pitch: p.pitch, yaw: p.yaw })
-  function mode(active, air = false) {
+  function mode(active) {
     flying = active
-    openAir = active && air
-    p.air = camera.userData.aerial = openAir
+    p.air = camera.userData.aerial = active
+    camera.userData.snapEye = true
     body.classList.toggle('flying', active)
     body.classList.toggle('match', !!game)
-    body.classList.toggle('airborne', openAir)
+    body.classList.toggle('airborne', active)
     if (active) body.classList.remove('hidden')
     el('rideLabel').textContent = active ? 'Land' : 'Fly'
     el('ride').title = active ? 'Land (R)' : 'Mount broom (R)'
     sound.setScene(game ? 'match' : active ? 'flight' : 'castle')
-    lift = 0
-    desiredLift = 0.43
-    descentHeight = 0
     v.set(0, 0, 0)
     bank = 0
-    landing = false
+    landing = null
     boost = 100
     buttons.clear()
-  }
-  function canTakeOff(height) {
-    return outside(p) && flightFloor(p.x, p.z, height) <= height
-  }
-  function enterCastle() {
-    if (walk(p.x, p.z, 0) !== 0) return false
-    openAir = p.air = camera.userData.aerial = false
-    camera.userData.snapEye = true
-    lift = p.y
-    desiredLift = Math.max(0.28, lift)
-    p.y = 0
-    v.set(0, 0, 0)
-    body.classList.remove('airborne')
-    return true
   }
   function mount() {
     if (game) return
     if (flying) {
-      if (!openAir) {
-        const height = lift
-        mode(false)
-        descentHeight = height
-        descentStart = performance.now()
-        return
-      }
-      if (landing) {
-        landing = false
+      if (landing !== null) {
+        landing = null
         v.set(0, 0, 0)
         return
       }
-      const surface = touchdown()
-      if (surface == null) {
-        notice('Fly over open ground, the bridge, the courtyard or the pitch to land.')
+      const level = touchdown()
+      if (level == null) {
+        notice('No clear landing below. Move over a walkable surface.')
         return
       }
-      landing = true
-      v.set(0, 0, 0)
+      if (Math.abs(level - p.y) < 1.22) {
+        p.y = level
+        mode(false)
+        sound.whistle(false)
+      } else {
+        landing = level
+        v.set(0, 0, 0)
+      }
       return
     }
     sound.unlock()
-    mode(true, canTakeOff(p.y))
-    if (openAir) v.y = 6.5
+    mode(true)
+    v.y = flightRegion(p.x, p.y, p.z) === 'outside' ? 5.34 : 2.64
     sound.chime()
   }
   function scenic() {
     if (game) return
     clear()
     sound.unlock()
-    mode(true, true)
+    mode(true)
     Object.assign(p, { x: 42, y: 32, z: 86, yaw: 0.446, pitch: -0.054 })
     body.classList.add('moving')
     sound.chime()
   }
   function touchdown() {
-    if (p.z < 24 && (p.z < -7.7 || Math.abs(p.x) > 11.8)) return null
-    const ground = walk(p.x, p.z, 0)
-    return safeDescent(p.x, p.z, p.y, ground) ? ground : null
+    // Navigation supplies valid walking surfaces. Test the entire descent
+    // against the 3D scene so landing cannot send a rider through a roof.
+    const { x, y, z } = p
+    const levels = [44.1, 31.5, 24.5, 21, 18, 17.5, 14, 10.5, 9, 7, 3.5, 0, -3.5, -7, quay]
+    const quayStep = stairSurface(x, z)
+    if (quayStep != null) levels.push(quayStep)
+    if (x < -9.78 && x >= -16.78 && Math.abs(z + 11.85) < 1.16)
+      levels.push(clamp((-11 - x) * 0.7, 0, 3.5))
+    if (z <= 2 && z >= -9 && Math.abs(x) > 16 && Math.abs(x) < 26) {
+      const a = ((2 - z) * 3.5) / 11
+      levels.push(...(Math.abs(x) < 21 ? [a, a - 7] : [-a, 7 - a]))
+    }
+    const a = Math.atan2(-x - 46, z + 28.5)
+    if (Math.hypot(x + 46, z + 28.5) < 3.5)
+      levels.push(17.5 + ((a < 0 ? a + 2 * Math.PI : a) * 7) / (2 * Math.PI))
+    for (const f of flights) {
+      const { d, u } = project(f, x, z)
+      if (!f.moving && d > 1.6 && d < 10.4 && Math.abs(u) < 1.09)
+        levels.push(f.y + ((d - 1.6) * 3.5) / 8.8)
+    }
+    const floors = new Set()
+    for (const h of levels) {
+      if (h > y + 0.29) continue
+      const floor = walk(x, z, h)
+      if (floor != null && floor <= y + 0.29) floors.add(floor)
+    }
+    for (const floor of [...floors].sort((a, b) => b - a)) {
+      if (safeDescent(x, z, y, floor)) return floor
+    }
+    return null
   }
   function cancel() {
     prior = null
@@ -211,11 +205,11 @@ export function flightsController(p, camera, sound, clear, notice) {
     el('lineup').append(btn)
   })
   function start(fresh) {
-    if (!game) prior = { ...here(), flying, openAir, lift, desiredLift, boost }
+    if (!game) prior = { ...here(), flying, boost }
     if (fresh) {
       game = new Match(house, event)
       kit.populate(game)
-      mode(true, true)
+      mode(true)
       placeAtStart()
       el('callout').textContent = ''
       messageTime = 0
@@ -252,9 +246,7 @@ export function flightsController(p, camera, sound, clear, notice) {
     prior = null
     clear()
     Object.assign(p, { x: s.x, y: s.y, z: s.z, pitch: s.pitch, yaw: s.yaw })
-    mode(s.flying, s.openAir)
-    lift = s.lift
-    desiredLift = s.desiredLift
+    mode(s.flying)
     boost = s.boost
     camera.userData.snapEye = true
     body.classList.remove('moving')
@@ -341,36 +333,20 @@ export function flightsController(p, camera, sound, clear, notice) {
     else if (!held('ShiftLeft') && !held('ShiftRight') && !buttons.has('dash'))
       boost = Math.min(100, boost + 14 * dt)
     bank = T.MathUtils.damp(bank, -right * 0.103, 6, dt)
-    if (!openAir) {
-      const pace = (turbo ? 10 : 6.5) / Math.max(1, Math.hypot(forward, right))
-      const x = (Math.cos(p.yaw) * right - Math.sin(p.yaw) * forward) * pace * dt
-      const z = (-Math.cos(p.yaw) * forward - Math.sin(p.yaw) * right) * pace * dt
-      const oldX = p.x,
-        oldZ = p.z
-      const n = Math.max(1, Math.ceil(Math.hypot(x, z) / 0.08))
-      for (let i = 0; i < n; i++) step(p, x / n, z / n, walk)
-      const cap = hoverLimit(p)
-      desiredLift = clamp(desiredLift + up * dt * 3, 0.28, cap)
-      lift = T.MathUtils.damp(lift, desiredLift, 12, dt)
-      const elapsed = Math.max(dt, 0.001)
-      v.set((p.x - oldX) / elapsed, 0, (p.z - oldZ) / elapsed)
-      if (canTakeOff(p.y + lift)) {
-        openAir = true
-        p.y += lift
-        lift = 0
-        p.air = camera.userData.aerial = true
-        body.classList.add('airborne')
-      }
-      return
+    if (landing !== null && (up || forward || right)) {
+      landing = null
+      v.set(0, 0, 0)
     }
-    if (landing) {
-      const y = touchdown()
-      if (y == null) {
-        landing = false
+    if (landing !== null) {
+      const y = landing
+      const descent = clamp((p.y - y) * 3.3, 1.35, 31)
+      const dest = Math.max(y, p.y - dt * descent)
+      if (!safeDescent(p.x, p.z, p.y, dest)) {
+        v.set(0, 0, 0)
+        landing = null
         return
       }
-      const descent = clamp((p.y - y) * 3.3, 1.35, 31)
-      p.y = Math.max(y, p.y - dt * descent)
+      p.y = dest
       v.y = p.y > y ? -descent : 0
       if (p.y === y) {
         mode(false)
@@ -404,7 +380,12 @@ export function flightsController(p, camera, sound, clear, notice) {
       }
       if (messageTime > 0 && (messageTime -= dt) <= 0) el('callout').textContent = ''
     } else {
-      freeMove(p, v, dt, enterCastle)
+      const zone = flightRegion(p.x, p.y, p.z)
+      if (zone !== 'outside') {
+        const max = turbo ? 13 : 8.25
+        v.clampLength(0, max)
+      }
+      freeMove(p, v, dt)
     }
   }
   function marker(id, point, label) {
@@ -440,16 +421,14 @@ export function flightsController(p, camera, sound, clear, notice) {
   function paint(t) {
     kit.update(game, flying, t, v, bank)
     if (!flying) return
-    el('alt').textContent = Math.round(openAir ? p.y + 1.69 : lift * 10) / (openAir ? 1 : 10) + ' m'
+    el('alt').textContent = Math.round(p.y + 1.69) + ' m'
     el('speed').textContent = Math.round(v.length() * 3.6) + ' km/h'
     el('reserve').style.width = boost + '%'
     el('flightHint').textContent = game
       ? 'Space ↑   C ↓   Z track'
-      : landing
+      : landing !== null
         ? 'Landing…'
-        : openAir
-          ? 'Space ↑   C ↓   Shift boost'
-          : 'Space ↑   C ↓   T fly outside'
+        : 'Space ↑   C ↓   Shift boost'
     if (!game) return
     camera.updateMatrixWorld()
     const secs = Math.max(0, Math.ceil(length - game.clock))
@@ -517,12 +496,6 @@ export function flightsController(p, camera, sound, clear, notice) {
     act,
     key,
     cancel,
-    get lift() {
-      if (!descentHeight) return lift
-      const fraction = (performance.now() - descentStart) / 330
-      if (fraction >= 1) descentHeight = 0
-      return descentHeight * (1 - T.MathUtils.smoothstep(fraction, 0, 1))
-    },
     get bank() {
       return bank
     },

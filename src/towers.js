@@ -19,7 +19,20 @@ import {
   ring,
 } from './world.js'
 import { arch, door, plaque } from './art.js'
-import { S, vault, column, turned, tube, brass, walnut, runner, textile, vista, prop } from './craft.js'
+import {
+  S,
+  finish,
+  vault,
+  column,
+  turned,
+  tube,
+  brass,
+  walnut,
+  runner,
+  textile,
+  vista,
+  prop,
+} from './craft.js'
 export const residences = [
   { name: 'Gryffindor', x: -29, y: 24.5, z: -46, s: 1, arrival: [-29, 24.5, -40.4, 0, 0.095] },
   { name: 'Slytherin', x: -67 / 3, y: -7, z: 7.58, s: -1, arrival: [-67 / 3, -7, 3.63, PI, 0.05] },
@@ -97,26 +110,44 @@ export function towerShell(room) {
   box(floor, -43.5, B - 0.18, -26, 5, 0.36, 2.66)
   box(floor, -50.75, Y - 0.18, -26, 9.5, 0.36, 2.98)
   box(floor, -54, Y - 0.18, -29.6, 3.86, 0.36, 5.2)
-  // use a continuous curved enclosure on the north side
+  // Build concentric treads and wool nosings along the helix. A straight
+  // rectangular runner would cut through the inside of each bend.
+  const wool = finish('velvet', 0x32577b, 1.2)
   for (let i = 0; i < 48; i++) {
     const t = (PI * 2 * (i + 0.5)) / 48
     const P = (r, a = t) => [X - r * Math.sin(a), Z + r * Math.cos(a)]
-    const [x, z] = P(2.5),
-      H = B + (7 * (i + 1)) / 48
-    const shape = new T.Shape()
-    for (let [n, r] of [
-      [-1, 1.35],
-      [-1, 3.73],
-      [1, 3.73],
-      [1, 1.35],
-    ]) {
-      const [u, v] = P(r, t + (n * PI) / 48)
-      if (!shape.curves.length && n === -1 && r === 1.35) shape.moveTo(u, -v)
-      else shape.lineTo(u, -v)
+    const H = B + (7 * (i + 1)) / 48
+    function sector(r0, r1, material, depth, lift, bevel = 0) {
+      const shape = new T.Shape()
+      const A = PI / 48
+      const [sx, sz] = P(r0, t - A)
+      shape.moveTo(sx, -sz)
+      for (let r of [r1, r0]) {
+        for (let j = 0; j <= 3; j++) {
+          const [x, z] = P(r, t + (r === r1 ? 1 : -1) * A * ((j * 2) / 3 - 1))
+          shape.lineTo(x, -z)
+        }
+      }
+      shape.closePath()
+      const geo = new T.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: bevel > 0,
+        bevelSize: bevel,
+        bevelThickness: bevel,
+        bevelSegments: 2,
+      })
+      geo.rotateX(-PI / 2)
+      add(geo, material, 0, H + lift - depth, 0)
     }
-    const geo = new T.ExtrudeGeometry(shape, { depth: 0.235, bevelEnabled: false })
-    geo.rotateX(-PI / 2)
-    add(geo, trim, 0, H - 0.235, 0)
+    sector(1.353, 3.726, trim, 0.22, -0.012, 0.012)
+    sector(1.861, 3.151, wool, 0.155, 0.016)
+    for (const r of [1.913, 3.099]) sector(r - 0.016, r + 0.016, brass, 0.01, 0.019)
+    const [ax, az] = P(1.833, t - PI / 48)
+    const [bx, bz] = P(3.181, t - PI / 48)
+    beam(brass, [ax, H + 0.027, az], [bx, H + 0.027, bz], 0.022)
+    const [ox, oz] = P(3.59)
+    turned(walnut, ox, H, oz, 0.928, 0.086)
+    if (i % 4 === 0) cyl(brass, ox, H + 0.82, oz, 0.079, 0.047, 0.089)
     const [u, v] = P(1.42)
     turned(walnut, u, H, v, 0.9, 0.096)
     if (i % 8 === 0) lamp(u, H + 0.94, v, 0.67)
@@ -128,7 +159,14 @@ export function towerShell(room) {
         r = s > 0 ? 3.59 : 1.42
       path.push([X - r * Math.sin(t), B + (7 * j) / 48 + 1, Z + r * Math.cos(t)])
     }
-    tube(walnut, path, 0.087, 78)
+    tube(walnut, path, 0.087, 96, 10)
+    tube(
+      brass,
+      path.map(([x, y, z]) => [x, y - 0.086, z]),
+      0.037,
+      96,
+      7,
+    )
   }
   column(X, B - 1, Z, 12, 1.04)
   for (let i = 0; i < 32; i++) {
@@ -145,7 +183,8 @@ export function towerShell(room) {
   box(wall, -50.58, 26.8, -27.58, 3.2, 5.3, 0.27)
   box(wall, -48.27, 29.18, -28.4, 16, 0.42, 8.8)
   box(wall, -50, 20.91, -25.87, 0.35, 6.9, 4.32)
-  box(wall, -41.94, 24.44, -26, 2.19, 4.8, 3.5)
+  // Close the space above the entrance without crossing the upper spiral.
+  box(wall, -41.54, 24.44, -26, 1.18, 4.8, 3.5)
   box(wall, -50.3, 22.91, -29.58, 0.41, 11.94, 5.22)
   box(wall, -41.69, 22.91, -29.58, 0.41, 11.94, 5.22)
   box(wall, -46, 22.9, -32.59, 8.93, 11.96, 0.45)

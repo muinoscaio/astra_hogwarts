@@ -1,3 +1,4 @@
+import { canopy, pavilion, pennants } from './canopies.js'
 import { headland } from './headland.js'
 import grassURL from '../assets/decor/lawn.jpg'
 import { texture } from './world.js'
@@ -24,14 +25,12 @@ import {
   places,
   bright,
   canvas,
-  art,
   wood,
   stone,
   trim,
   floor,
   iron,
   dark,
-  roof,
   wall,
   range,
   rand,
@@ -41,7 +40,6 @@ import {
   oak,
   walnut,
   brass,
-  turned,
   lathe,
   runner,
   prop,
@@ -52,7 +50,7 @@ import {
   chandelier,
   column,
 } from './craft.js'
-import { windowAt, plaque, arch, door } from './art.js'
+import { windowAt, plaque, arch } from './art.js'
 import { tree, distant } from './grove.js'
 const lawnTexture = texture(grassURL)
 function grass(tint, unit) {
@@ -179,44 +177,49 @@ function ellipse(cx, y, cz, w, d, r) {
 }
 function pitch() {
   group('pitch')
-  const colors = ['#9c1933', '#235980', '#17705c', '#d29921'],
-    light = ['#f2c066', '#bdd8e1', '#d8e4cf', '#272328']
-  const flags = colors.map((color, k) =>
-    art(
-      canvas(256, 1024, (c) => {
-        for (let j = 0; j < 16; j++)
-          for (let i = 0; i < 4; i++) {
-            c.fillStyle = (j + i) % 2 ? color : light[k]
-            c.fillRect(64 * i, 64 * j, 64, 64)
-          }
-        for (let u = 0; u < 256; u++) {
-          c.fillStyle =
-            'rgba(33,14,7,' + (0.17 + 0.105 * Math.sin(u * 0.086) + 0.056 * Math.sin(u * 0.336)) + ')'
-          c.fillRect(u, 0, 1, 1024)
-        }
-        for (let x of [0, 10, 240, 251]) {
-          c.fillStyle = '#a17f45'
-          c.fillRect(x, 0, 4, 1024)
-        }
-      }),
-      true,
-    ),
-  )
+  // Trim each mowing stripe to the same ellipse, without stepped ends.
   for (let i = 0; i < 22; i++) {
-    const x = -31.9 + 3.04 * i,
-      depth = 53.5 * Math.sqrt(1 - (x / 34) ** 2)
-    box(turf[i % 2], X + x, -0.026, Z, 3.041, 0.101, depth * 2)
+    const g = new T.PlaneGeometry(1, 1, 8, 1)
+    const p = g.attributes.position
+    for (let j = 0; j < p.count; j++) {
+      const a = ((i + p.getX(j) + 0.5) * PI) / 22
+      p.setXYZ(j, 33.8 * Math.cos(a), 0.035, 108 * Math.sin(a) * p.getY(j))
+    }
+    g.computeVertexNormals()
+    add(g, turf[i % 2], X, 0, Z)
   }
+  const body = new T.CylinderGeometry(0.77, 1, 1, 7, 1, true)
+  const head = new T.SphereGeometry(1, 6, 3)
+  const cap = new T.SphereGeometry(1, 6, 2, 0, tau, 0, PI * 0.567)
+  const robes = [0x312427, 0x302d39, 0x86303a, 0x365069, 0x234837, 0x986930]
   ellipse(X, 0.066, Z, 31.9, 52.7, 0.082)
   ellipse(X, 0.066, Z, 10.8, 9.88, 0.078)
   box(fieldPaint, X, 0.059, Z, 63.8, 0.018, 0.133)
+  const goal = new T.TorusGeometry(1.58, 0.119, 10, 72)
   for (let a of S) {
     for (let j = -1; j <= 1; j++) {
       const x = X + 6 * j,
         z = Z + a * 43,
         h = [10.5, 14, 8.25][j + 1]
-      cyl(brass, x, h * 0.5, z, 0.178, h, 0.118, 14)
-      ring(0xf7bf57, x, h + 1.49, z, 1.58, 0.119)
+      cyl(brass, x, h * 0.5, z, 0.178, h, 0.118, 24)
+      lathe(
+        brass,
+        x,
+        0,
+        z,
+        [
+          [0.356, 0.039],
+          [0.351, 0.245],
+          [0.312, 0.314],
+          [0.251, 0.371],
+          [0.201, 0.784],
+          [0.181, 0.851],
+        ],
+        1,
+        1,
+        20,
+      )
+      add(goal, 0xffc862, x, h + 1.49, z)
       for (let offset of [0, 0.42, h - 0.56, h - 0.23]) cyl(gold, x, offset + 0.11, z, 0.239, 0.175)
     }
     ellipse(X, 0.06, Z + 40 * a, 11, 8, 0.069)
@@ -225,11 +228,16 @@ function pitch() {
     const a = (tau * j) / 80,
       s = Math.sin(a),
       c = Math.cos(a)
-    const rot = Math.atan2(60 * s, 36 * c),
-      w = (tau / 80) * Math.hypot(36 * c, 60 * s) + 0.12
+    const rot = Math.atan2(60 * s, 36 * c)
+    const gate = j === 20 || j === 60
+    // Leave a full 7.24 m span clear through both archways at ground level.
+    const w =
+      Math.abs(j - 20) === 1 || Math.abs(j - 60) === 1
+        ? 1.81
+        : (tau / 80) * Math.hypot(36 * c, 60 * s) + 0.12
     let x = X + s * 36,
       z = Z + c * 60
-    if (j !== 20 && j !== 60) {
+    if (!gate) {
       box(wood, x, 1.71, z, w, 3.5, 0.56, rot)
       for (let t = 0; t < 7; t++) {
         const u = (36 + 0.61 * t) * s,
@@ -237,10 +245,20 @@ function pitch() {
         box(t % 2 ? wood : walnut, X + u, 3.3 + t * 0.59, Z + v, w + 0.4, 0.62, 0.82, rot)
       }
       box(wood, x + 3.62 * s, 3.42, z + 3.62 * c, 0.37, 7.12, 0.45, rot)
-    } else arch(x, 0, z, 8, 4.4, 2.61, rot, 0.381, 1.18, wood)
+    } else {
+      for (const a of S) {
+        arch(x + a * 1.98, 0, z, 8.36, 4.31, 2.79, rot, 0.328, 0.578, walnut)
+        box(wood, x + a * 1.98, 7.638, z, 0.462, 1.063, 8.59)
+        for (const b of S) {
+          box(walnut, x + a * 1.98, 4.25, z + b * 4.18, 0.406, 8.5, 0.419)
+          beam(oak, [x + a * 1.98, 5.66, z + b * 4.18], [x + a * 1.98, 7.43, z + b * 2.04], 0.231)
+        }
+      }
+      box(walnut, x, 8.329, z, 4.54, 0.512, 10.089)
+    }
     const k = Math.floor((j + 2) / 5) % 4
     box(walnut, x, 7.73, z, w + 0.21, 1.37, 1.14, rot)
-    if (j !== 20 && j !== 60) {
+    if (!gate) {
       for (let row = 0; row < 5; row++) {
         const q = 0.62 * row,
           X0 = X + s * (36 + q),
@@ -248,61 +266,39 @@ function pitch() {
           y = 3.93 + row * 0.59
         for (let seat = 0; seat < 4; seat++) {
           if (rand() < 0.24) continue
-          const xx = X0 + Math.cos(rot) * (seat - 1.5) * 0.68,
-            zz = Z0 - Math.sin(rot) * (seat - 1.5) * 0.68
-          cyl(
-            [0x312427, 0x302d39, 0x86303a, 0x365069, 0x234837, 0x986930][(seat + j + row) % 6],
-            xx,
-            y,
-            zz,
-            0.244,
-            0.657,
-            0.196,
-            6,
-          )
-          cyl(seat % 2 ? 0xb77f56 : 0x653c25, xx, y + 0.395, zz, 0.139, 0.23, 0.124, 6)
-          cyl(seat % 2 ? 0x2f1b15 : 0x402b20, xx, y + 0.506, zz, 0.147, 0.117, 0.098, 6)
+          const t = (seat - 1.5) * Math.min(0.68, w / 4.32)
+          const xx = X0 + Math.cos(rot) * t,
+            zz = Z0 - Math.sin(rot) * t
+          const r = 0.89 + 0.112 * Math.cos(j * 3.09 + seat * 2.157 + row * 4.28)
+          add(body, robes[(seat + j + row) % 6], xx, y - 0.31 + 0.3 * r, zz, 0.214, 0.6 * r, 0.204, rot)
+          add(head, seat % 2 ? 0xb77f56 : 0x653c25, xx, y - 0.188 + 0.6 * r, zz, 0.123, 0.144, 0.123)
+          add(cap, seat % 2 ? 0x2f1b15 : 0x402b20, xx, y - 0.141 + 0.6 * r, zz, 0.142, 0.126, 0.136)
         }
       }
     }
     box(oak, x, 8.49, z, w + 0.21, 0.22, 1.39, rot)
-    if (j !== 20 && j !== 60)
-      panel(flags[k], x - 0.43 * Math.sin(rot), 2.41, z - 0.43 * Math.cos(rot), w * 0.86, 3.7, rot)
+    if (!gate) {
+      // A pleated, scalloped hem stays proud of the wooden stadium wall.
+      const fabric = new T.PlaneGeometry(1, 1, 12, 3)
+      const p = fabric.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i),
+          v = 0.5 - p.getY(i)
+        p.setXYZ(
+          i,
+          u * w * 0.884,
+          3.53 - v * 2.82 - 0.257 * v * v * Math.cos(PI * u),
+          0.068 * v * Math.sin(6 * PI * u),
+        )
+      }
+      fabric.computeVertexNormals()
+      add(fabric, pennants[k], x - 0.434 * Math.sin(rot), 0, z - 0.434 * Math.cos(rot), 1, 1, 1, rot)
+    }
     if (j % 5 !== 0) continue
     const h = j % 10 === 0 ? 23.5 : 19.2
     x += s * 1.69
     z += c * 1.69
-    const u = Math.sin(rot),
-      v = Math.cos(rot)
-    for (let b of S)
-      for (let q of S)
-        box(
-          walnut,
-          x + v * b * 2.73 + u * q * 2.03,
-          h * 0.5,
-          z - u * b * 2.73 + v * q * 2.03,
-          0.299,
-          h + 1.6,
-          0.299,
-          rot,
-        )
-    for (let b of S) {
-      panel(flags[k], x + b * u * 2.04, h / 2 + 1.53, z + b * v * 2.04, 5.48, h - 5.05, rot)
-      panel(flags[k], x + b * v * 2.73, h / 2 + 1.53, z - b * u * 2.73, 4.11, h - 5.05, rot + PI / 2)
-    }
-    for (let t of [h - 1.26, h + 1.15, 8.5]) box(wood, x, t, z, 6.33, 0.29, 4.88, rot)
-    for (let t of [-1, 0, 1]) box(oak, x + v * 2.46 * t, h, z - u * 2.46 * t, 0.21, 2.5, 0.24, rot)
-    const g = new T.CylinderGeometry(0.3, 4.64, 4.18, 4)
-    g.rotateY(PI / 4)
-    add(g, roof, x, h + 3.21, z, 1.06, 1, 0.867, rot)
-    cyl(brass, x, h + 6.2, z, 0.055, 3.5)
-    ball(gold, x, h + 8.04, z, 0.157)
-    const cloth = new T.PlaneGeometry(4.1, 1.22, 12, 1)
-    for (let i = 0; i < cloth.attributes.position.count; i++) {
-      const v = cloth.attributes.position.getX(i)
-      cloth.attributes.position.setZ(i, 0.267 * Math.sin(v * 2.4 + j))
-    }
-    add(cloth, colors[k], x + 2.04, h + 7.21, z)
+    pavilion(x, z, rot, h, k, gate)
   }
   box(wood, X - 36, 8.83, Z, 4.52, 0.33, 10.67)
   for (let a of S) box(walnut, X - 36 + a * 2.21, 9.52, Z, 0.18, 1.04, 10.6)
@@ -331,6 +327,7 @@ function cabin() {
       wallPart(stone, X, 2.23, Z, w + 0.24, 4.46, 0.56, a)
       if (j !== 0)
         for (let b of S) {
+          if (b === 1 && (j === 1 || j === 2)) continue
           windowAt(
             X + b * u * 0.36,
             2.18,
@@ -349,22 +346,43 @@ function cabin() {
     box(logs, X, 4.33, Z, w + 0.34, 0.28, 0.94, a)
     beam(wood, [X, 4.3, Z], [x, 8.72, z], 0.29)
   }
-  const slate = finish('moss', 0xa99f8d, 2.9)
-  function conical(X, Z, h, R) {
-    for (let j = 0; j < 12; j++) {
-      let g = new T.CylinderGeometry(R * (1 - (j + 1) / 12), R * (1 - j / 12) + 0.149, 0.618, 8, 1, true)
-      g.rotateY(PI / 8)
-      add(g, j % 3 === 1 ? slate : roof, X, h + j * 0.481, Z)
+  // The two circular slate skirts have different radii and pitches.
+  canopy(x, 4.508, z, 7.142, 7.142, 5.685, { weathered: true, ribs: 8, courses: 15, flare: 0.182 })
+  cyl(iron, x, 10.37, z, 0.137, 0.49, 0.083, 14)
+  ball(brass, x, 10.636, z, 0.143)
+  const bx = x + 6.73,
+    bz = z + 2.56
+  // Clip the adjoining turret to the outside of the main room. Its old
+  // solid cylinder projected through the right-hand wall into the chairs.
+  const join = Math.atan2(bx - x, bz - z),
+    sweep = 1.933
+  const shell = new T.CylinderGeometry(2.968, 3, 3.928, 34, 1, true, join - sweep, 2 * sweep)
+  add(shell, stone, bx, 1.96, bz)
+  canopy(bx, 3.882, bz, 3.353, 3.353, 4.49, { ribs: 8, courses: 11, weathered: true })
+  for (const side of [-1, 1]) {
+    const a = join + 0.761 * side
+    windowAt(bx + Math.sin(a) * 3.033, 1.993, bz + Math.cos(a) * 3.033, 1.16, 1.739, a, 0)
+  }
+  for (let j = 0; j < 8; j++) {
+    const a = ((j + 0.5) * PI) / 4,
+      s = Math.sin(a),
+      c = Math.cos(a)
+    const ax = x + s * 6.363,
+      az = z + c * 6.363
+    if (j !== 1 && j !== 2) {
+      beam(logs, [ax, 3.428, az], [ax + 0.545 * s, 4.372, az + 0.545 * c], 0.131)
+      beam(logs, [ax, 4.305, az], [ax + 0.583 * s, 4.305, az + 0.583 * c], 0.144)
     }
   }
-  conical(x, z, 4.49, 7.13)
-  cyl(stone, x + 6.73, 1.96, z + 2.56, 3, 3.92, 3, 8)
-  conical(x + 6.73, z + 2.56, 3.84, 3.29)
-  for (let a of [-0.42, 0.42])
-    windowAt(x + 6.73 + Math.sin(a) * 2.89, 1.89, z + 2.56 - 2.89 * Math.cos(a), 1.1, 1.43, -a, 0)
   trees.push([x + 6.73, z + 2.56, 3.23])
   box(stone, x - 1.37, 5.14, z + 4.99, 1.16, 10.28, 1.21)
   box(trim, x - 1.37, 10.27, z + 4.99, 1.49, 0.31, 1.53)
+  for (const a of S) {
+    const X = x - 1.37 + 0.33 * a
+    cyl(0x7e4831, X, 10.859, z + 4.99, 0.239, 0.943, 0.197, 14)
+    cyl(0x6e3829, X, 11.292, z + 4.99, 0.251, 0.171, 0.251, 14)
+    cyl(dark, X, 11.381, z + 4.99, 0.175, 0.01, 0.175, 14)
+  }
   const smokeMap = canvas(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 63)
     g.addColorStop(0, '#d3c3b4ab')
@@ -384,12 +402,14 @@ function cabin() {
       puff.scale.setScalar(1.43 + 4.8 * k)
       puff.position.set(
         x - 1.37 + k * k * 5 + 0.34 * Math.sin(k * 11),
-        10.51 + 10 * k,
+        11.392 + 10 * k,
         z + 4.99 + k * 2.4,
       )
     })
   }
-  cyl(wood, x, 0.014, z, 6.41, 0.051, 6.41, 8)
+  const planks = new T.CylinderGeometry(6.402, 6.402, 0.12, 8)
+  planks.rotateY(PI / 8)
+  add(planks, wood, x, -0.021, z)
   runner(x, 0, z, 5.56, 6.73, 'carpet')
   chandelier(x, 3.79, z, 1.23, 4.69, 9)
   box(stone, x, 1.42, z + 5, 3.88, 2.84, 1.21)
@@ -465,22 +485,23 @@ function cabin() {
     cyl(wood, u, 0.66, v, 0.391, 1.32, 0.42, 15)
     for (let y of [0.23, 1.03]) cyl(iron, u, y, v, 0.435, 0.089)
   }
+  const pumpkin = new T.SphereGeometry(1, 32, 11)
+  const skin = pumpkin.attributes.position
+  for (let j = 0; j < skin.count; j++) {
+    const u = skin.getX(j),
+      v = skin.getY(j),
+      w = skin.getZ(j)
+    const r = 0.805 + 0.054 * Math.cos(8 * Math.atan2(u, w))
+    skin.setXYZ(j, u * r, v * (0.756 - 0.139 * v ** 6), w * r)
+  }
+  pumpkin.computeVertexNormals()
   for (let a of S)
     for (let i = 0; i < 15; i++) {
       const X = x + a * range(2.91, 9.48),
         Z = z - range(7.83, 13.32),
         r = range(0.275, 0.842)
-      for (let j = 0; j < 8; j++)
-        ball(
-          j % 2 ? 0xc85416 : 0xe9731c,
-          X + r * 0.36 * Math.sin((j * PI) / 4),
-          r * 0.61,
-          Z + r * 0.36 * Math.cos((j * PI) / 4),
-          r * 0.486,
-          r * 0.671,
-          r * 0.486,
-        )
-      cyl(0x6c7626, X, r * 1.35, Z, 0.092, 0.31, 0.068)
+      add(pumpkin, i % 2 ? 0xc85416 : 0xe9731c, X, r * 0.598, Z, r, r, r, i, 0.878 + 0.082 * a)
+      beam(0x6c7626, [X, r * 1.157, Z], [X + 0.119 * r, r * 1.444, Z - 0.091 * r], 0.149 * r)
       if (i % 3 === 0) prop('fern', X, 0.05, Z - 0.79, 0.678)
       trees.push([X, Z, 0.78 * r])
     }
@@ -499,22 +520,42 @@ function owlTower() {
   group('owls')
   const x = TX,
     z = TZ
+  const gap = Math.asin(1.207 / 5.53)
+  for (const r of [5.204, 5.859]) {
+    const outside = new T.CylinderGeometry(r, r, 18, 96, 1, true, PI / 2 + gap, tau - 2 * gap)
+    add(outside, wall, x, 9, z)
+  }
   for (let i = 0; i < 16; i++) {
     let a = (i * PI) / 8,
       u = Math.sin(a),
       v = Math.cos(a),
       X = x + 5.53 * u,
       Z = z + 5.53 * v
-    if (i !== 4) box(wall, X, 8.94, Z, 2.38, 18, 0.64, a)
-    else {
-      box(wall, X, 10.98, Z, 2.33, 14.09, 0.64, a)
+    if (i === 4) {
+      box(wall, X - 0.146, 10.973, Z, 2.61, 14.06, 0.82, a)
       arch(X, 0, Z, 2.24, 2.31, 1.64, a, 0.218, 0.83, trim)
       plaque('Owlery', X + 0.393, 4.63, Z, PI / 2, 2.38)
     }
     for (let h of [7, 13]) if (i % 2 === 0) windowAt(X + 0.33 * u, h, Z + 0.33 * v, 1.13, 2.77, a, 0)
     if (i % 2 === 0) column(X, 18, Z, 4.61, 0.316)
     box(trim, X, 18.53, Z, 2.36, 1.08, 0.611, a)
-    if (i % 2 === 0) arch(X, 19, Z, 3.82, 1.47, 2.08, a, 0.22, 0.43)
+    if (i % 2 === 1) {
+      const offset = 5.53 * Math.cos(PI / 8)
+      arch(
+        x + u * offset,
+        19,
+        z + v * offset,
+        2 * 5.53 * Math.sin(PI / 8) - 0.24,
+        1.47,
+        1.92,
+        a,
+        0.193,
+        0.42,
+      )
+      cyl(trim, x + u * 5.81, 9.24, z + v * 5.81, 0.209, 17.29, 0.161, 12)
+      for (const y of [1.044, 4.82, 10, 16.81])
+        cyl(trim, x + 5.81 * u, y, z + 5.81 * v, 0.307, 0.265, 0.287, 12)
+    }
     if (i % 3 === 0) {
       const A = i * 0.7,
         B = x + Math.sin(A) * 4.41,
@@ -551,7 +592,16 @@ function owlTower() {
       box(wood, x + Math.sin(a) * 4.41, y, z + Math.cos(a) * 4.41, 1.68, 0.119, 1.38, a)
     }
   }
-  cyl(roof, x, 27.43, z, 6.76, 10.2, 0, 16)
+  cyl(walnut, x, 22.564, z, 6.251, 0.353, 6.626, 48)
+  canopy(x, 22.765, z, 6.774, 6.774, 9.735, { ribs: 16, courses: 20 })
+  for (let j = 0; j < 8; j++) {
+    const a = (j * PI) / 4
+    const X = x + Math.sin(a) * 5.913,
+      Z = z + Math.cos(a) * 5.913
+    beam(walnut, [X, 21.67, Z], [X + Math.sin(a) * 0.568, 22.558, Z + Math.cos(a) * 0.568], 0.184)
+  }
+  ring(brass, x, 33.244, z, 0.329, 0.041)
+  ball(brass, x, 34.244, z, 0.103)
   cyl(brass, x, 33.03, z, 0.129, 2.41, 0)
   for (let i of S) lamp(x + 5.94, 1.69, z + 1.64 * i)
   lamp(x, 18, z - 3.63)

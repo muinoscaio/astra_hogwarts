@@ -1,3 +1,4 @@
+import { residence } from './north.js'
 import { night } from './night.js'
 import {
   T,
@@ -33,6 +34,9 @@ vec3 highlandLight(vec3 base){
   float fog=.963*(1.-exp(-falloff));
   float west=smoothstep(.15,.98,-path.x/max(1.,d));
   vec3 mist=haze*mix(vec3(.74,.803,.96),vec3(1.21,1.03,.928),west*(1.-night));
+  float flank=clamp(path.y/max(d,1.),0.,1.);
+  // Cool blue haze collects in the valley while the high ridges stay dark.
+  mist*=mix(1.,.71-.45*smoothstep(.018,.18,flank),night);
   vec3 diffuse=mix(base,base*vec3(.126,.232,.412),night);
   return mix(diffuse,mist,fog);
 }`
@@ -137,7 +141,9 @@ export function highlands() {
     }
     geo.setAttribute('woods', new T.BufferAttribute(woods, 1))
     geo.computeVertexNormals()
-    scene.add(new T.Mesh(geo, material))
+    const ridge = new T.Mesh(geo, material)
+    ridge.userData.terrain = true
+    scene.add(ridge)
     bands.push({ p, woods })
   }
   let seed = 87615
@@ -325,24 +331,8 @@ export function roofscape() {
   }
   ridge(0, 12.24, 22.03, 7.8, 6.34, 5.35, 0)
   for (let x of [-8.6, 8.6]) ridge(x, 10.47, 21.97, 3.13, 10.62, 3.9, PI / 2)
-  // Separate vertical volumes for the western dormitories, rather than empty air behind the towers.
-  for (let [x, z, r, h] of [
-    [-29, -53.7, 10.26, 40],
-    [-54, -40, 9.51, 39],
-  ]) {
-    cyl(stone, x, -12, z, r * 1.07, 36, r, 28)
-    cyl(wall, x, (h + 4) / 2, z, r, h - 4, r, 32)
-    for (let y of [5, 16.3, 24.5, 31.5, h - 0.58]) cyl(trim, x, y, z, r + 0.17, 0.36, r + 0.41, 32)
-    for (let n = 0; n < 16; n++) {
-      const u = Math.cos((n * PI) / 8),
-        v = Math.sin((n * PI) / 8),
-        X = x + u * r,
-        Z = z + v * r
-      for (let y of [9.1, 19.58, 27.9, 34.73])
-        windowAt(X, y, Z, 1.37, 3.8, Math.atan2(u, v), n % 3 ? 1 : 0, false)
-      if (n % 2 === 0) box(trim, X, h - 1, Z, 0.66, 1.64, 0.66)
-    }
-  }
+  residence(-29, -53.7, 10.26, 40, false)
+  residence(-54, -40, 9.51, 39, true)
   box(wall, -29, 17, -37, 8.47, 33.7, 17.85)
   box(wall, -44.83, 15.17, -31.47, 21.38, 26, 12.44)
   ridge(-29, 33.83, -37, 8.82, 16.55, 4.07, 0)

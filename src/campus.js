@@ -1,3 +1,4 @@
+import { northLibrary } from './north.js'
 import { bridgeFootings, station } from './trestle.js'
 import {
   T,
@@ -272,7 +273,7 @@ function library(shelf, table, candle) {
     y = 14
   stop('Library Walkway', -43, y, -26, PI / 2, 0.029, 'Fourth Floor')
   stop('Library', x, y, -32, 0, 0.199, 'Fourth Floor')
-  stop('Restricted Section', x, y, -57.57, 0, 0.106, 'Fourth Floor')
+  stop('Restricted Section', x, y, -58.41, 0, 0.106, 'Fourth Floor')
   box(floor, -53, 13.77, -26, 24, 0.46, 3.35)
   for (let s of S) box(stone, -52, 15.49, -26 + s * 1.6, 22, 3.35, 0.29)
   for (let s of S)
@@ -351,15 +352,17 @@ function library(shelf, table, candle) {
     cyl(brass, x + 1.37 * s, 14.59, -57.38, 0.072, 1.18)
     ball(gold, x + 1.37 * s, 15.24, -57.38, 0.123)
   }
-  tube(
-    0x782e29,
-    [
-      [x - 1.37, 15.18, -57.38],
-      [x, 14.781, -57.38],
-      [x + 1.37, 15.18, -57.38],
-    ],
-    0.041,
-  )
+  // Tie the velvet cords back to the jambs, leaving the aisle open.
+  for (const side of S)
+    tube(
+      0x782e29,
+      [
+        [x + side * 1.37, 15.18, -57.38],
+        [x + side * 1.73, 14.82, -56.95],
+        [x + side * 1.98, 15.18, -56.35],
+      ],
+      0.041,
+    )
   rose(x, 22.17, -55.63, 2.016)
   ring(brass, x, 22.17, -55.5, 2.04, 0.094)
   for (let j = 0; j < 5; j++) {
@@ -839,19 +842,5 @@ export function clockExterior() {
 }
 // West stacks stand on buttresses above the ravine. The bridge aligns with the fourth floor.
 export function archiveExterior() {
-  box(stone, -68, -10.62, -48, 18.22, 49.01, 48)
-  box(wall, -68, 19.82, -43, 18.24, 11.68, 26.34)
-  box(wall, -68, 17.54, -64, 14.31, 7.02, 16.19)
-  box(wall, -54.48, 13.58, -26, 25, 0.79, 4.42)
-  box(roof, -54.48, 18.1, -26, 25, 0.68, 4.34)
-  for (let a of S) {
-    for (let j = 0; j < 5; j++) {
-      const Z = -32.6 - j * 5.2
-      windowAt(-68 + a * 9.18, 20, Z, 3.11, 7.46, PI / 2, 2)
-      box(trim, -68 + a * 9.34, 5.26, Z - 2.61, 0.912, 42.93, 1.08)
-      cyl(roof, -68 + a * 9.34, 28.26, Z - 2.61, 0.94, 5.73, 0, 6)
-    }
-    box(roof, -68 + a * 4.61, 30.02, -43, 13.23, 0.42, 26.88, 0, 1, 0, -a * 0.78)
-    box(roof, -68 + a * 3.6, 24.94, -64, 10.88, 0.36, 16.51, 0, 1, 0, -a * 0.81)
-  }
+  northLibrary()
 }

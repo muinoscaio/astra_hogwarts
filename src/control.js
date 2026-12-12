@@ -7,14 +7,18 @@ import { T, V, PI, scene, places, rand } from './world.js'
 import { walk } from './navigation.js'
 import { setupMap } from './map.js'
 const el = (s) => document.getElementById(s)
-function audio() {
+export function audio() {
   let ctx,
     main,
     noise,
     sound = false
-  const music = soundtrackPlayer()
+  let mutedByUser = false
+  const music = soundtrackPlayer((playing) => {
+    sound = playing
+    if (ctx) main.gain.setTargetAtTime(sound ? 0.56 : 0, ctx.currentTime, 0.072)
+  })
   function note(freq, level, length, delay = 0) {
-    if (!sound) return
+    if (!sound || !ctx) return
     let t = ctx.currentTime + delay,
       o = ctx.createOscillator(),
       g = ctx.createGain()
@@ -30,7 +34,7 @@ function audio() {
     ;[523, 784, 1046, 1318].forEach((f, i) => note(f, 0.064, 1.73, i * 0.085))
   }
   function foot() {
-    if (!sound) return
+    if (!sound || !ctx) return
     let o = ctx.createBufferSource(),
       g = ctx.createGain(),
       f = ctx.createBiquadFilter(),
@@ -42,7 +46,8 @@ function audio() {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.185)
     o.start(t, rand(), 0.2)
   }
-  el('sound').onclick = () => {
+  function effects() {
+    if (typeof AudioContext === 'undefined') return
     if (!ctx) {
       ctx = new AudioContext()
       main = ctx.createGain()
@@ -60,18 +65,33 @@ function audio() {
       breeze.connect(f).connect(amp).connect(main)
       breeze.start()
     }
-    ctx.resume()
-    sound = !sound
-    main.gain.setTargetAtTime(sound ? 0.56 : 0, ctx.currentTime, 0.08)
-    el('sound')
-      .querySelector('use')
-      .setAttribute('href', sound ? '#audio' : '#off')
-    el('sound').setAttribute('aria-label', sound ? 'Mute sound' : 'Enable sound')
-    music.toggle(sound)
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    main.gain.setTargetAtTime(sound ? 0.56 : 0, ctx.currentTime, 0.07)
   }
-  const unlock = () => {
-    if (!ctx) el('sound').click()
+  function unlock() {
+    if (mutedByUser) return
+    effects()
+    if (!music.playing) music.start()
   }
+  el('sound').onclick = el('themeButton').onclick = () => {
+    mutedByUser = music.playing
+    if (!mutedByUser) effects()
+    music.toggle()
+  }
+  // Try normal autoplay first. A browser that requires interaction can
+  // start on the loading screen, the welcome view or any gameplay input.
+  music.start()
+  function gesture(e) {
+    if (
+      e.type === 'keydown' &&
+      (e.repeat || e.metaKey || e.ctrlKey || e.altKey || ['KeyB', 'KeyY'].includes(e.code))
+    )
+      return
+    if (e.target.closest?.('#sound,#themeButton')) return
+    if (!ctx || ctx.state === 'suspended') unlock()
+  }
+  document.addEventListener('pointerdown', gesture, true)
+  document.addEventListener('keydown', gesture, true)
   return {
     chime,
     foot,
@@ -88,14 +108,13 @@ function audio() {
     },
   }
 }
-export function control(camera, renderer) {
+export function control(camera, renderer, snd) {
   const canvas = renderer.domElement,
     atlas = el('atlas'),
     guide = el('guide'),
     journal = el('journal'),
     quiz = el('riddle'),
-    keys = new Set(),
-    snd = audio()
+    keys = new Set()
   const p = { ...places.find((l) => l.name === 'Entrance Hall') },
     body = document.body
   const lakeView = (visible) => {
@@ -337,7 +356,10 @@ export function control(camera, renderer) {
   function tick(dt, t) {
     currentTime = t
     if (!modal()) {
-      if (!p.air && grand(p.x, p.z)) {
+      if (p.air && !flight.game && grand(p.x, p.z)) {
+        // An airborne viewer never rides a moving stair.
+        advance(dt, { x: 0, y: 0, z: 0 })
+      } else if (!p.air && grand(p.x, p.z)) {
         const s = onStair(p),
           moving = s?.moving
         advance(dt, p)
@@ -384,11 +406,7 @@ export function control(camera, renderer) {
       Math.abs(p.x + 29) < 1.19 && p.y === 24.5
         ? 1 - T.MathUtils.smoothstep(Math.abs(p.z + 46), 0.39, 1.51)
         : 0
-    camera.position.set(
-      p.x,
-      eye + flight.lift + 1.69 + portraitStep * 0.218 + bob * Math.sin(distance * 3.8),
-      p.z,
-    )
+    camera.position.set(p.x, eye + 1.69 + portraitStep * 0.218 + bob * Math.sin(distance * 3.8), p.z)
     camera.rotation.set(p.pitch, p.yaw, flight.bank, 'YXZ')
     flight.paint(t)
     magic.position.copy(camera.position).addScaledVector(camera.getWorldDirection(direction), 0.42)

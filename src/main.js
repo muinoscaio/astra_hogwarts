@@ -1,3 +1,4 @@
+import { flightRegion, flightShows } from './airspace.js'
 import { westFront } from './west-front.js'
 import { lakeElevation } from './stonework.js'
 import { escarpment } from './escarpment.js'
@@ -29,14 +30,25 @@ import {
 } from './world.js'
 import { exterior } from './exterior.js'
 import { interior } from './interior.js'
-import { control } from './control.js'
+import { audio, control } from './control.js'
+import { roost } from './roost.js'
 const canvas = document.querySelector('#view')
 async function run() {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const sound = audio()
+  async function stage(value, caption) {
+    document.getElementById('journey').value = value
+    document.getElementById('stage').textContent = caption
+    // Yield between the CPU-heavy geometry passes so the loading screen and
+    // the audio controls remain responsive on slower devices.
+    await new Promise((resolve) =>
+      document.hidden ? setTimeout(resolve, 0) : requestAnimationFrame(() => setTimeout(resolve, 0)),
+    )
+  }
   const gl = renderer.getContext(),
     info = gl.getExtension('WEBGL_debug_renderer_info')
   const software = info && /swiftshader|llvmpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-  const camera = new T.PerspectiveCamera(64, 1, 0.04, 840)
+  const camera = new T.PerspectiveCamera(64, 1, 0.085, 1100)
   function resize(moving = false) {
     let w = innerWidth,
       h = innerHeight
@@ -63,7 +75,8 @@ async function run() {
   sun.shadow.normalBias = 0.057
   sun.shadow.bias = -0.00018
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.BasicShadowMap
+  renderer.shadowMap.type = software ? T.BasicShadowMap : T.PCFShadowMap
+  sun.shadow.radius = 1.46
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = false
   const ambient = new T.HemisphereLight(0xc6d7ff, 0xbda598, 1.39)
@@ -78,25 +91,32 @@ async function run() {
     document.fonts.load('24px Cinzel'),
     loaded(),
   ])
+  await stage(22, 'Raising the towers')
   exterior()
+  await stage(42, 'Opening the Great Hall')
   interior()
   buildGrand()
+  await stage(64, 'Preparing the grounds')
   grounds()
   ferryLanding()
   shore()
+  roost()
   escarpment()
   westFront()
   lakeElevation()
+  await stage(77, 'Connecting the staircases')
   buildClearance(batches)
   finishLights()
   lightRooms()
   inhabitants()
   gates()
   wand(camera)
+  await stage(89, 'Lighting the lanterns')
   lightVolume()
   timeControl()
-  const tick = control(camera, renderer),
+  const tick = control(camera, renderer, sound),
     drawScene = optics(renderer, scene, camera, software)
+  await stage(98, 'Arriving at Black Lake')
   let startTime = performance.now(),
     then = startTime,
     prev = '',
@@ -108,6 +128,14 @@ async function run() {
     then = time
     tick(dt, t)
     const p = camera.position
+    const distance = p.length()
+    const near = distance < 345 ? 0.085 : Math.min(0.119, 0.085 + (distance - 345) * 0.0001)
+    const far = Math.max(1100, Math.ceil((distance + 590) / 200) * 200)
+    if (near !== camera.near || far !== camera.far) {
+      camera.near = near
+      camera.far = far
+      camera.updateProjectionMatrix()
+    }
     const lake = camera.userData.lake
     if (lake) {
       const mobile = camera.aspect < 1
@@ -125,7 +153,9 @@ async function run() {
       night.value,
       document.querySelector('#spell').className,
     ].join()
-    const air = camera.userData.aerial || lake,
+    const freeFlight = camera.userData.aerial && !lake && !document.body.classList.contains('match')
+    const zone = freeFlight ? flightRegion(p.x, p.y - 1.69, p.z) : null
+    const air = (camera.userData.aerial && (!freeFlight || zone === 'outside')) || lake,
       cellar = !air && p.y < -0.04 && p.z < 23,
       annex = !air && Math.abs(p.x) > 53.29 && p.z < 24 && p.y < 6.5 && p.y >= 0,
       crossing = !air && p.z > -13.42 && p.z < -9.9 && p.x < -9.4 && p.x > -26 && p.y >= 1,
@@ -180,6 +210,10 @@ async function run() {
     const inDiningHall = !air && !cellar && p.z < -15.82 && Math.abs(p.x) < 11 && p.y < 14
     const inMatch = document.body.classList.contains('match')
     for (const mesh of batches) {
+      if (freeFlight) {
+        mesh.visible = flightShows(mesh.userData.area, zone, p.x, p.y - 1.69, p.z)
+        continue
+      }
       if (inDiningHall) {
         mesh.visible = mesh.userData.area === 'hall' || (mesh.userData.area === 'gate' && p.z > -30)
         continue

@@ -56,7 +56,7 @@ try {
       out.outputFiles[0].text.replaceAll('</script', '<\\/script') +
       '</script></body></html>',
   )
-  await p.waitForFunction(() => window.visit !== undefined, null, { timeout: 90000 })
+  await p.waitForFunction(() => window.visit !== undefined && !!window.draw, null, { timeout: 90000 })
   const step = async (n = 1) => p.evaluate((n) => window.advance(n), n)
   const state = async () => p.evaluate(() => window.state())
   const capture = async (name) => {

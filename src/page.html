@@ -50,7 +50,7 @@
 <div id="explore"><svg><use href="#mouse"/></svg><span>Click to explore</span></div>
 <button id="spell" title="Light wand (F)"><span class="spelltext"><kbd>F</kbd> Lumos</span><span class="sigil"><svg><use href="#magic"/></svg></span></button>
 <button id="portal" hidden><kbd>E</kbd> <span></span></button><div id="stick"><div></div></div><div id="notice" role="status"></div>
-<button id="themeButton" type="button"><svg viewBox="0 0 24 24"><path d="M9 17V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="18" cy="16" rx="3" ry="2.4"/></svg><span id="themeLabel">The Glass Clock</span></button>
+<button id="themeButton" type="button"><svg viewBox="0 0 24 24"><path d="M9 17V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="18" cy="16" rx="3" ry="2.4"/></svg><span id="themeLabel">Soundtrack</span><i class="equalizer" aria-hidden="true"><b></b><b></b><b></b><b></b></i></button>
 <div id="actions">
 <button id="leaveDorm" hidden><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span>Return to common room</span><kbd>X</kbd></button>
 <button id="ride" title="Mount broom (R)" aria-label="Fly or land"><svg viewBox="0 0 32 32"><path d="M14 19L28 4Q30 2 30 5L16 21M12 17L18 23M14 18C7 16 7 24 2 27Q12 32 17 21M12 22L8 26M15 11L17 9M20 17L23 14"/></svg><span id="rideLabel">Fly</span><kbd>R</kbd></button>
@@ -97,9 +97,9 @@
 <p>Choose your house. Pick a lesson to travel there, then press <strong>E</strong> to take part.</p>
 <div id="classes"></div><footer><span id="status"></span><button id="newday">Start a new day</button></footer></dialog>
 <dialog id="guide"><button class="close" aria-label="Close">×</button><small>Hogwarts</small><h1>How to explore</h1>
-<div class="music"><small>Soundtrack · B</small><span id="trackTitle">The Glass Clock</span><small aria-live="polite" id="musicState"></small>
-<input id="musicVolume" type="range" aria-label="Music volume" min="0" max="100" value="45">
-<div><button type="button" id="themeGuide">Follow the scene</button> · <label>Use my audio<input id="track" type="file" accept="audio/*"></label> · <button id="restore">Restore defaults</button></div></div>
+<div class="music"><div class="trackHead"><small>Soundtrack · B</small><span id="trackTitle">Soundtrack</span></div>
+<label class="volumeControl"><svg aria-hidden="true"><use href="#audio"/></svg><input id="musicVolume" type="range" aria-label="Music volume" min="0" max="100" value="42"><output id="musicPercent" for="musicVolume">42%</output></label>
+<div class="musicMode"><small id="musicState" aria-live="polite"></small><button type="button" id="themeGuide">Follow the scene</button></div></div>
 <div class="keys"><div>Mount or land <span>R</span></div><div>Fly above the castle <span>T</span></div><div>Ascend, descend and boost <span>Space · C · Shift</span></div><div>Quidditch <span>Q</span></div>
 <div>Walk <span>W A S D</span></div><div>Look around <span>Mouse or arrows</span></div>
 <div>Moonlight or dusk <span>N</span></div><div>Lake view <span>L</span></div><div>Toggle sound <span>Y</span></div><div>Journal and lessons <span>J</span></div><div>Interact <span>E</span></div><div>Leave dormitory <span>X</span></div><div>Run <span>Shift</span></div><div>Open the map <span>M</span></div>
@@ -107,9 +107,9 @@
 </div>
 <p>Start at the Entrance Hall. Walk straight ahead to the Great Hall or take the Marble Staircase on your left. Step onto a moving staircase and press E to swing it to another landing. Wait for it to lock before stepping off.</p>
 <p>The Library is west of the sixth landing. The next landing leads to Ravenclaw Tower. On the top floor, head north to the Gryffindor portrait. Walk past the tapestry three times to find the Room of Requirement. In the dungeons, look for a bare wall in the west and a stack of barrels in the east.</p>
-<p>Press T to take off over the bridge. Facing the Stone Bridge from the Viaduct Courtyard, take the smaller arch on your left to walk down to the Boathouse. Follow the road away from the castle to reach the gardens, the Owlery and the stadium. On touchscreens, move with the left stick and drag on the right to look around.</p>
+<p>Press T to start over the bridge. Hold Space to climb or C to dive. Fly between the piers, skim the lake or explore high above the towers. Press R to land on a clear walking surface. On touchscreens, move with the left stick and drag on the right to look around.</p>
 </dialog>
-<div id="load"><svg><use href="#crest"/></svg>Hogwarts<small>Preparing the castle</small></div>
+<div id="load" role="status"><svg><use href="#crest"/></svg>Hogwarts<small id="stage">Preparing the castle</small><progress id="journey" max="100" value="6" aria-label="Loading the castle"></progress></div>
 <script>/*APP*/</script>
 <!-- Hair 02 by Elvaerwyn, https://static.makehumancommunity.org/assets/assetpacks/hair02.html
 CC BY https://creativecommons.org/licenses/by/4.0/ with changes to mesh, scale, texture and colour.

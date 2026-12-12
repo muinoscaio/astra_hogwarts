@@ -40,13 +40,13 @@ The smaller east arch in the Viaduct Courtyard leads to the boathouse. Descend t
 | Start or pause a match | **Q** |
 | Toggle sound | **B** or the speaker button · **Y** also works while exploring |
 | Show or hide the interface | **V** |
-| View controls, adjust music volume or choose a local track | **H** |
+| View controls, adjust music volume or switch the score | **H** |
 
 On a touchscreen, move with the left stick and drag the view to look around. Tap the minimap to travel. Your house and journal progress stay in this browser when local storage is available.
 
-## Personal music
+## Sound
 
-Choose **H → Use my audio** to play one track throughout the walk, flight and match. The public game keeps a copy in this browser’s local storage using IndexedDB. No audio leaves your device. **Restore defaults** removes it and brings back the three original tracks. In private browsing or if saving fails, select your music again next time.
+The theme starts on arrival. If your browser requires a gesture, click **Enter the castle**. The same track continues through flight and Quidditch. Press **H** to adjust the volume or choose **Follow the scene** for the adaptive score.
 
 ## Build an offline copy
 
@@ -59,9 +59,9 @@ npm ci
 npm run build
 ```
 
-Open `dist/index.html` in your browser. The file includes the game, textures, models, fonts and three original music tracks. You can copy it to another computer and play offline.
+Open `dist/index.html` in your browser. The file includes the game, textures, models, fonts and music. It works offline.
 
-To keep a piece of music in a separate offline copy, run `node build.mjs --local /path/to/track.mp3 --title "My soundtrack"`. The personal file goes into `Hogwarts.html` only. The public build in `dist/` keeps the three game tracks.
+The source distribution includes three original compositions. To include a continuous main theme at build time, run `node build.mjs --theme /path/to/music.m4a --title "Main theme"`. Add `--local` to write the same game to `Hogwarts.html`.
 
 ### Tests
 

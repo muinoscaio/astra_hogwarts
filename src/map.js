@@ -440,7 +440,7 @@ export function setupMap(p, travel) {
               ? 'Grounds'
               : p.x < -61 && p.z < 31 && p.z > -8
                 ? 'Wooden Bridge'
-                : p.z > 27 && p.x > 7 && p.x < 59 && p.z < 80
+                : p.y<0&&p.z>24&&p.z<98&&Math.abs(p.x)<11?'Under the Viaduct': p.z > 27 && p.x > 7 && p.x < 59 && p.z < 80
                   ? 'Boathouse'
                   : p.z > 27
                     ? 'Viaduct'

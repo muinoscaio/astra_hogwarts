@@ -23,7 +23,6 @@ import {
 } from './world.js'
 import { arch, windowAt, rose } from './art.js'
 import { paneLight } from './night.js'
-import { spire } from './airspace.js'
 const sides = [-1, 1]
 const glazing = []
 function lancet(style) {
@@ -198,7 +197,6 @@ function flankingSpire(x, z, start, height, r, cone) {
   cyl(roof, x, y + cone * 0.5 + 0.608, z, r * 0.957, cone - 1.191, 0.032, 24)
   cyl(iron, x, y + cone + 0.517, z, 0.071, 1.46, 0.023)
   ball(gold, x, y + cone + 0.38, z, 0.14)
-  spire(x, z, r, y, cone)
 }
 function easternHall() {
   // Seven unequal bays and a central bank of leaded lancets. The wall projects
@@ -301,36 +299,5 @@ export function lakeElevation() {
   easternHall()
   westGallery()
   libraryFront()
-  // Slim dormers and tapering lead rolls round the roof of the main tower.
-  const base = 53,
-    H = 35,
-    R = 10.6
-  for (let j = 0; j < 22; j++) {
-    const rot = (j * PI) / 11,
-      s = Math.sin(rot),
-      c = Math.cos(rot)
-    const point = (k, r) => [-24 + r * s, base + k * H, -15 + r * c]
-    for (const k of [0.14, 0.31, 0.48, 0.65, 0.8]) {
-      const top = Math.min(0.969, k + 0.169)
-      beam(iron, point(k, R * (1 - k) * 0.985), point(top, R * (1 - top) * 0.985), 0.059)
-    }
-    if (j % 2 === 0)
-      for (let k of [0.342, 0.551]) {
-        const r = R * (1 - k) * 0.987
-        const [x, y, z] = point(k, r)
-        cyl(wall, x, y, z, 0.476, 1.961, 0.486, 12)
-        cyl(roof, x, y + 1.931, z, 0.643, 2.004, 0.023, 12)
-        windowAt(
-          x + s * 0.489,
-          y + 0.041,
-          z + c * 0.489,
-          0.481,
-          1.126,
-          rot,
-          (j / 2) % 4 === 1 ? 1 : 0,
-          false,
-        )
-      }
-  }
   group('done')
 }

@@ -90,6 +90,34 @@ export const wall = surface(block, 0xffebce, 4.3, blockN),
   floor = surface(paving, 0xd7c9bf, 3.4, pavingN),
   stone = surface(rough, 0xc8bdac, 3.4),
   rocky = surface(rock, 0x897e79, 14)
+// Blend projections on rounded boulders. Switching UV axes independently at
+// each vertex caused long triangular streaks on cliffs and under the bridges.
+rocky.onBeforeCompile = (shader) => {
+  shader.vertexShader =
+    'varying vec3 rockPoint,rockNormal;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `
+   #include <begin_vertex>
+   rockPoint=position;
+   rockNormal=normal;
+ `,
+    )
+  shader.fragmentShader =
+    'varying vec3 rockPoint,rockNormal;\n' +
+    shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `
+   vec3 orientation=normalize(rockNormal);
+   vec3 f=orientation*orientation; f*=f; f/=max(dot(f,vec3(1.)),.0001);
+   vec3 p=rockPoint*.104;
+   vec3 colour=texture2D(map,p.zy).rgb*f.x+texture2D(map,p.xz).rgb*f.y+texture2D(map,p.xy).rgb*f.z;
+   float fleck=texture2D(map,(p.xz+p.y*.52)*3.28).r;
+   float lichen=smoothstep(.22,.89,orientation.y+.76*fleck)*smoothstep(-33.,-15.,rockPoint.y);
+   diffuseColor.rgb*=mix(colour*(.96+fleck*.72),vec3(.16,.223,.11)*(.7+fleck),lichen*.756);
+ `,
+    )
+}
 export const trim = surface(block, 0xfff4dc, 2.8),
   iron = 0x372c2b,
   gold = 0xeab259,
@@ -171,9 +199,19 @@ export function add(
     let u = uv?.getX(i) || 0,
       v = uv?.getY(i) || 0
     if (m.unit) {
-      if (g.type === 'CylinderGeometry' && Math.abs(norm.y) < 0.99) {
-        u *= 3.14 * (w + d)
-        v *= h
+      if (g.type === 'CylinderGeometry' && Math.abs(n.getY(i)) < 0.99999) {
+        const { radiusTop, radiusBottom, height } = g.parameters
+        u *= PI * (w + d) * Math.max(radiusBottom, radiusTop)
+        v *= h * height
+      } else if (g.type === 'BoxGeometry' && m === roof && Math.abs(n.getY(i)) > 0.99) {
+        // Keep shingle rows horizontal and at a constant scale on pitched roofs.
+        if (Math.abs(rx) > Math.abs(rz)) {
+          u = p.getX(i) * w
+          v = p.getZ(i) * d * Math.sign(-rx || 1)
+        } else {
+          u = p.getZ(i) * d
+          v = p.getX(i) * w * Math.sign(rz || 1)
+        }
       } else if (Math.abs(norm.y) > 0.77) {
         u = pos.x
         v = pos.z

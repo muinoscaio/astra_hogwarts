@@ -1,61 +1,107 @@
-// Continuous rock shelf from the castle foundations down to the Black Lake.
 import { T, add, rocky, group } from './world.js'
-import { stairSurface } from './lake-route.js'
-import { crag } from './highlands.js'
-const sin = Math.sin
-const noise = (x, z) =>
-  sin(x * 0.244 + z * 0.28) * 0.83 +
-  sin(x * 0.693 - z * 0.187) * 0.48 +
-  sin(x * 1.853 + z * 0.424) * 0.237 +
-  sin(x * 4.3 - z * 0.9) * 0.092
-function level(x, z) {
-  const t = Math.max(0, z - 23.12)
-  const shoulder = 1.56 * noise(x, z)
-  const top = -0.61 - t * 1.47 - Math.max(0, t - 3) * 0.379 + shoulder
-  const cut = stairSurface(x, z, 2.1)
-  const exposed = x < 6.51 || x > 54.72
-  let y = Math.min(exposed ? -3.93 : -0.56, top)
-  if (cut !== null) y = Math.min(y, cut - 1.22)
-  if (x > 30 && z > 31) y = Math.min(y, -34)
+import { tex } from './craft.js'
+import { stairRuns } from './lake-route.js'
+import { plantBank } from './rockwork.js'
+
+const { min, max, sin, cos, abs } = Math
+const { smoothstep, lerp, clamp } = T.MathUtils
+const low = (a, b, r) => min(a, b) - max(0, r - abs(a - b)) ** 2 / (4 * r)
+
+// Use the distance to the complete stair centreline, including the round
+// landings. The grade can meet the masonry without rising through a tread.
+function cutForSteps(x, z, y) {
+  if (x > 36) return y
+  for (const { a, b, len, dx, dz, start, end } of stairRuns) {
+    const u = x - a.x,
+      v = z - a.z
+    const along = clamp(u * dx + v * dz, 0, len)
+    const distance = Math.hypot(u - along * dx, v - along * dz)
+    const grade = lerp(a.y, b.y, clamp((along - start) / (end - start), 0, 1))
+    y = low(y, grade - 0.94 + max(0, distance - 2.32) * 2.46, 1.66)
+  }
   return y
 }
+
+function elevation(x, z) {
+  const east = smoothstep(x, 49, 68)
+  const fold = 1.49 * sin(x * 0.19 + z * 0.113) + 0.85 * cos(x * 0.328 - z * 0.272)
+  const ledge = z + fold + 0.28 * sin(x * 0.923 - z * 0.49)
+  const rise = max(0, ledge - lerp(23.41, 18.2, east))
+  const grade = rise * lerp(1.322, 0.891, east)
+  // Dipping seams: broad, weathered shelves interleaved with steeper strata.
+  const seam = grade + fold * 0.541 + 0.16 * x
+  const strata = 0.61 * sin(seam * 0.89) + 0.225 * cos(seam * 1.621)
+  const grain = 0.166 * sin(x * 1.73 + z * 0.867) + 0.079 * cos(z * 1.87 - x * 2.056)
+  let y = -1.374 - grade + strata + grain - 0.62 * cos(x * 0.34)
+  y = low(y, -0.65, 0.66)
+  // Feather the shore to below the lake rather than terminating in an open edge.
+  y -= 37 * (1 - smoothstep(x, -1.6, 9.7)) + 36 * smoothstep(x, 85, 112)
+  y -= east * 21 * (1 - smoothstep(z, 10, 19)) * smoothstep(x, 82, 100)
+  const setback = Math.hypot(max(0, abs(x - 43) - 12.42), max(0, 33.08 - z))
+  y = low(y, -34.25 + 5.72 * setback, 3.63)
+  return cutForSteps(x, z, y)
+}
+
+// Sample the rock on all three axes. A per-vertex choice of projection causes
+// long triangular texture smears at every change from a bench to a cliff.
+function bedrock() {
+  const mat = rocky.clone()
+  mat.color.set(0xe0dcdf)
+  mat.specular.set(0x111315)
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.heath = { value: tex.moss }
+    const varying = 'varying vec3 outcrop, bedding;\n'
+    shader.vertexShader =
+      varying +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\noutcrop=position; bedding=normal;',
+      )
+    shader.fragmentShader =
+      varying +
+      'uniform sampler2D heath;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+      vec3 blend=abs(normalize(bedding));
+      blend*=blend;
+      blend*=blend;
+      blend/=max(.0001,blend.x+blend.y+blend.z);
+      vec3 p=outcrop*vec3(.104,.194,.104);
+      p.y+=.043*sin(p.x*3.19)+p.x*.132;
+      vec3 grain=texture2D(map,p.zy).rgb*blend.x+
+                 texture2D(map,p.xz).rgb*blend.y+
+                 texture2D(map,p.xy).rgb*blend.z;
+      vec3 moss=texture2D(heath,outcrop.xz*.16+outcrop.y*.024).rgb;
+      float lichen=smoothstep(.405,.897,bedding.y+.71*moss.g+.095*sin(outcrop.x*.93));
+      float wet=1.-smoothstep(-31.85,-29.52,outcrop.y);
+      vec3 slate=grain*vec3(.93,1.076,1.27);
+      diffuseColor.rgb*=mix(slate,moss*vec3(.574,.806,.481),lichen)*mix(1.,.45,wet);
+      `,
+      )
+  }
+  mat.customProgramCacheKey = () => 'weatheredBedrock'
+  return mat
+}
+
 export function escarpment() {
   group('cliffs')
-  const cols = 199,
-    rows = 92
-  const g = new T.PlaneGeometry(1, 1, cols, rows),
-    p = g.attributes.position
+  // One continuous grid from the viaduct to the headland. Its western section
+  // carries the steps and its eastern section wraps behind the boathouse.
+  const columns = 282,
+    rows = 108
+  const shelf = new T.PlaneGeometry(1, 1, columns, rows)
+  const p = shelf.attributes.position
   for (let j = 0; j <= rows; j++)
-    for (let i = 0; i <= cols; i++) {
-      const x = -2 + i * 0.319,
-        t = j / rows
-      const z = 17 + t * 30 + noise(x, 16 + t * 10) * t * 1.557
-      p.setXYZ(j * (cols + 1) + i, x, level(x, z), z)
+    for (let i = 0; i <= columns; i++) {
+      const x = -2 + (i * 115) / columns
+      const end = smoothstep(x, 51, 75)
+      const z = lerp(17, 9, end) + (j * lerp(38, 53, end)) / rows
+      p.setXYZ(j * (columns + 1) + i, x, elevation(x, z), z)
     }
-  g.computeVertexNormals()
-  add(g, rocky, 0, 0, 0)
-  const rock = crag()
-  for (let i = 0; i < 139; i++) {
-    const x = 5.9 + ((i * 15.732) % 49.1),
-      z = 24.21 + ((i * 7.38) % 17.62)
-    const r = 0.36 + 0.94 * Math.abs(sin(i * 21.36))
-    const h = 1.6 + r * 1.719
-    if (stairSurface(x, z, 1.62 + r) !== null || (x > 29 && z > 31)) continue
-    const y = level(x, z)
-    add(
-      rock,
-      rocky,
-      x,
-      Math.min(-1.08 - h, y - h * 0.579),
-      z,
-      r,
-      h,
-      r * 0.821,
-      i * 0.284,
-      0.732 + 0.318 * Math.abs(sin(i * 16)),
-      0.08,
-      0.163 * sin(i),
-    )
-  }
+  shelf.computeVertexNormals()
+  const material = bedrock()
+  add(shelf, material, 0, 0, 0)
+  plantBank(shelf, material)
   group('done')
 }

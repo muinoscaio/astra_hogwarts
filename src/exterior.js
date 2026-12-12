@@ -2,7 +2,7 @@ import { firmament } from './loch.js'
 import { crag, highlands, roofscape } from './highlands.js'
 import { additions, clockExterior, archiveExterior } from './campus.js'
 import { distant } from './grove.js'
-import { spire } from './airspace.js'
+import { peak, towerWindow, foundation, observatory } from './spires.js'
 import { garden } from './architecture.js'
 import {
   T,
@@ -74,57 +74,24 @@ function landscape() {
   }
   group('castle')
 }
-function peak(x, y, z, r, h, n = 20) {
-  cyl(roof, x, y + h * 0.07, z, r * 1.13, h * 0.14, r * 0.83, n)
-  cyl(roof, x, y + h * 0.57, z, r * 0.84, h * 0.862, 0.035, n)
-  for (let k of [0.14, 0.38, 0.66, 0.89])
-    cyl(iron, x, y + h * k, z, r * (1 - k) * 0.99 + 0.038, 0.106, undefined, n)
-  cyl(iron, x, y + h + 0.63, z, 0.069, 1.8, 0.025, 7)
-  ball(gold, x, y + h + 0.14, z, 0.185)
-  if (r > 4) {
-    for (let i = 0; i < 10; i++) {
-      let a = (i * PI) / 5,
-        X = x + r * 0.82 * Math.sin(a),
-        Z = z + r * 0.82 * Math.cos(a)
-      cyl(wood, X, y + 1, Z, 0.58, 2, 0.55, 8)
-      cyl(roof, X, y + 3.26, Z, 0.72, 2.62, 0, 8)
-      windowAt(
-        X + 0.55 * Math.sin(a),
-        y + 1.16,
-        Z + 0.55 * Math.cos(a),
-        0.48,
-        1.24,
-        a,
-        i % 3 ? 1 : 0,
-        false,
-      )
-    }
-  }
-}
 function tower(x, z, r, h, cap, base = -5, style = 0) {
-  spire(x, z, r, h, cap)
-  const n = r > 4 ? 48 : 24
-  cyl(wall, x, (h + base) / 2, z, r, h - base, r, n)
-  for (let a of [h - 1.55, h - 0.93, h - 0.27, h * 0.53, base + 1.1])
-    if (a > base) cyl(trim, x, a, z, r + 0.06, 0.32, r + 0.27, n)
+  foundation(x, z, r, base)
   const count = Math.max(5, Math.floor(r * 1.82))
+  const n = Math.max(36, count * 4)
+  cyl(wall, x, (h + base) / 2, z, r, h - base, r, n)
+  for (let a of [h - 1.55, h - 0.93, h - 0.27])
+    if (a > base) cyl(trim, x, a, z, r + 0.06, 0.32, r + 0.27, n)
+  for (let y = h - 6.75; y > base + 0.2; y -= 10.6) cyl(trim, x, y, z, r + 0.028, 0.197, r + 0.132, n)
   for (let j = 0; j < count; j++) {
     const a = (j * 2 * PI) / count,
       s = Math.sin(a),
       c = Math.cos(a)
     for (let Y = h - 4.1; Y > base + 1.6; Y -= 5.3) {
-      windowAt(
-        x + r * s,
-        Y,
-        z + r * c,
-        Math.min(0.96, r * 0.52),
-        r > 3 ? 2.72 : 1.94,
-        a,
-        rand() > 0.48 ? 1 : 0,
-        false,
-      )
+      const tone = rand() > 0.48 ? 1 : 0
+      // Keep the stone foundations solid below the ground floor.
+      if (Y >= 1.61 && !(x === -24 && Y > 48)) towerWindow(x, z, r, Y, a, tone)
     }
-    if (r >= 3 && h > 18) {
+    if (r >= 3 && h > 18 && x !== -24) {
       const u = ((j + 0.5) * 2 * PI) / count,
         sn = Math.sin(u),
         cs = Math.cos(u)
@@ -149,7 +116,7 @@ function tower(x, z, r, h, cap, base = -5, style = 0) {
       let a = (i * PI) / 9
       box(trim, x + Math.sin(a) * r, h + 0.52, z + Math.cos(a) * r, r * 0.19, 1.05, 0.64, a)
     }
-  } else peak(x, h, z, r, cap, n)
+  } else peak(x, h, z, r, cap)
 }
 function gable(x, y, z, w, d, h) {
   for (let s of both) {
@@ -177,7 +144,7 @@ function gable(x, y, z, w, d, h) {
 }
 function skyline() {
   tower(-24, -15, 10.6, 53, 35, 14)
-  // Openwork lantern ring and the three satellite spires of the west keep.
+  // Openwork lantern ring above the west keep.
   for (let j = 0; j < 32; j++) {
     const a = ((j + 0.5) * PI) / 16,
       s = Math.sin(a),
@@ -187,13 +154,6 @@ function skyline() {
     box(trim, X, 50.99, Z, 0.313, 3.91, 0.444, a)
     arch(-24 + s * 10.77, 48.65, -15 + c * 10.77, 2.11, 2.27, 1.225, a, 0.165, 0.287)
     cyl(roof, X, 54.45, Z, 0.366, 3.01, 0.031, 10)
-    if (j % 4 === 0) {
-      const x = -24 + 7.54 * s,
-        z = -15 + 7.54 * c
-      cyl(wall, x, 57.54, z, 0.81, 4.68, 0.74, 16)
-      windowAt(x + 0.83 * s, 58.24, z + 0.83 * c, 0.681, 1.47, a, j % 8 === 0 ? 0 : 1, false)
-      cyl(roof, x, 61.72, z, 0.99, 3.83, 0.017, 16)
-    }
   }
   cyl(trim, -24, 48.54, -15, 10.71, 0.522, 11.12, 52)
   cyl(trim, -24, 53.01, -15, 11.27, 0.34, 11.54, 52)
@@ -252,7 +212,6 @@ function skyline() {
     }
   }
   // Astronomy Tower and open observation deck
-  spire(37, -26, 8.6, 52, 16)
   const X = 37,
     Z = -26,
     H = 44
@@ -275,6 +234,7 @@ function skyline() {
       a + PI / 12,
     )
   }
+  observatory(X, H, Z)
   peak(X, 52, Z, 8.6, 16)
   for (let j of [-1, 1]) {
     lamp(X + j * 1.8, H + 0.12, Z + 5.9)
@@ -393,10 +353,8 @@ export function exterior() {
   skyline()
   group('castle')
   roofscape()
-  peak(-29, 40, -53.7, 10.26, 20, 32)
-  spire(-29, -53.7, 10.26, 40, 20)
-  peak(-54, 39, -40, 9.51, 18, 32)
-  spire(-54, -40, 9.51, 39, 18)
+  peak(-29, 40, -53.7, 10.26, 20)
+  peak(-54, 39, -40, 9.51, 18)
   additions()
   group('clockShell')
   clockExterior()

@@ -1,180 +1,248 @@
-import { Vector3 as V, MathUtils } from 'three'
-const spires = []
-export function spire(x, z, r, h, cap) {
-  spires.push({ x, z, r: r * 1.14 + 0.5, h: h + 0.4, cap: cap + 1.9 })
+import { Box3, Line3, Matrix4, Vector3 as V } from 'three'
+import { MeshBVH, ExtendedTriangle } from 'three-mesh-bvh'
+
+// Only the water surface has a fixed elevation. Every other limit comes from
+// a triangle on an actual building, stair, tree, fixture or piece of land.
+export const WATER = -32
+const R = 0.215,
+  low = 0.5,
+  high = 1.69
+const shapes = [],
+  cache = new WeakMap(),
+  candidates = []
+const broad = new Box3(),
+  local = new Box3(),
+  flightBox = new Box3()
+const segment = new Line3(),
+  surfacePoint = new V(),
+  bodyPoint = new V()
+const face = new ExtendedTriangle(),
+  normal = new V(),
+  delta = new V()
+
+// Rooms occupy space inside their distant facade models. Pick one representation
+// for both the renderer and collision queries, including halfway through a frame.
+export function flightRegion(x, y, z) {
+  const eye = y + 1.69
+  if (eye > 38.6 || eye < -7.1 || z > 24.08 || z < -72.3) return 'outside'
+  if (
+    x < -40.63 &&
+    eye > 13.88 &&
+    z < -22.85 &&
+    ((x < -59.0 && z < -29.62 && x > -77.04 && eye < (z < -56 ? 21.15 : 25.69)) ||
+      (x >= -72.33 && z >= -30 && eye < 17.53 && Math.abs(z + 26) < 4.07))
+  )
+    return 'library'
+  if (x < -16.85 && x > -41.1 && z < -13.93 && z >= -38.1 && eye < 30.08) return 'stairs'
+  if (x < -12.16 && x > -27.35 && z < -38.08 && z > -46.11 && eye > 24.3 && eye < 30.8) return 'secret'
+  if (
+    eye > 17.29 &&
+    ((x > -60.4 && x < -40.54 && z < -22 && z > -48.14) ||
+      (x > -35.36 && x < -22.63 && z < -37.44 && z > -62.15 && eye > 24.15))
+  )
+    return 'tower'
+  if (Math.abs(x) < 11.2 && z < -8.88 && z > -53.2 && eye < 16.27) return eye < 0 ? 'cellar' : 'hall'
+  if (eye < 0 && Math.abs(x) < 16.1 && z > -9.6 && z < 8.26) return 'cellar'
+  if (eye < 14.14 && Math.abs(x) >= 15.83 && Math.abs(x) < 54.14 && z >= -14.09)
+    return eye < 0 ? 'cellar' : 'wing'
+  return 'outside'
 }
-// Sample the actual exterior meshes once. A 50 cm height field catches chimneys,
-// staggered ridges, stadium flags and tree crowns even when layouts change.
-const width = 548,
-  depth = 750,
-  minX = -124,
-  minZ = -106
-const surfaces = new Set([
-  'castle',
-  'gate',
-  'clockShell',
-  'eastern',
-  'western',
-  'bridge',
-  'cliffs',
-  'lakeshore',
-  'landscape',
-  'gardens',
-  'hut',
-  'owls',
-  'pitch',
-])
-let heights
-function plot(x, z, y) {
-  if (x < 0 || z < 0 || x >= width || z >= depth) return
-  const k = z * width + x
-  if (heights[k] < y) heights[k] = y
-}
-function line(x, z, y, X, Z, Y) {
-  const n = Math.ceil(Math.max(Math.abs(x - X), Math.abs(z - Z)))
-  for (let j = 1; j < n; j++) {
-    const t = j / n
-    plot(Math.round(x + (X - x) * t), Math.round(z + (Z - z) * t), y + (Y - y) * t)
-  }
-}
-export function buildAirspace(batches) {
-  heights = new Float32Array(width * depth)
-  for (const mesh of batches) {
-    const region = mesh.userData.area
-    if (!surfaces.has(region) || mesh.material.transparent) continue
-    const pos = mesh.geometry.attributes.position.array,
-      idx = mesh.geometry.index.array
-    for (let i = 0; i < idx.length; i += 3) {
-      const a = idx[i] * 3,
-        b = idx[i + 1] * 3,
-        c = idx[i + 2] * 3
-      const ay = pos[a + 1],
-        by = pos[b + 1],
-        cy = pos[c + 1]
-      if (Math.max(ay, by, cy) < 0.27) continue
-      // The goal posts and hoops have open centers. Test them in 3D below.
-      if (
-        region === 'pitch' &&
-        Math.abs(pos[a] - 79) < 10 &&
-        Math.abs(Math.abs(pos[a + 2] - 173) - 43) < 0.5
+export function flightShows(area, zone, x, y, z) {
+  switch (area) {
+    case 'castle':
+    case 'clockShell':
+      return zone === 'outside'
+    case 'cliffs':
+      return zone === 'outside' || (zone === 'hall' && y >= 0)
+    case 'wing1':
+    case 'wing-1':
+      return zone !== 'library' && zone !== 'secret' && zone !== 'tower'
+    case 'archive':
+      return zone === 'library' || (zone === 'stairs' && y > 11 && y < 17.52)
+    case 'need':
+      return zone === 'secret' || ((zone === 'stairs' || zone === 'tower') && y > 21.8)
+    case 'kitchens':
+      return zone === 'cellar'
+    case 'grand':
+    case 'moving':
+      return (
+        zone === 'stairs' ||
+        (zone === 'library' && x > -48) ||
+        (zone === 'tower' && x > -48 && z > -44) ||
+        (x > -26 && x < -15 && z < 1 && z > -16 && y < 12)
       )
-        continue
-      const ax = (pos[a] - minX) * 2,
-        az = (pos[a + 2] - minZ) * 2,
-        bx = (pos[b] - minX) * 2,
-        bz = (pos[b + 2] - minZ) * 2,
-        cx = (pos[c] - minX) * 2,
-        cz = (pos[c + 2] - minZ) * 2
-      plot(Math.round(ax), Math.round(az), ay)
-      plot(Math.round(bx), Math.round(bz), by)
-      plot(Math.round(cx), Math.round(cz), cy)
-      const x0 = Math.ceil(Math.min(ax, bx, cx)),
-        x1 = Math.floor(Math.max(ax, bx, cx))
-      const z0 = Math.ceil(Math.min(az, bz, cz)),
-        z1 = Math.floor(Math.max(az, bz, cz))
-      if (x0 >= x1 && z0 >= z1) continue
-      // Also sample edges so a vertical face with zero projected area stays solid.
-      line(ax, az, ay, bx, bz, by)
-      line(bx, bz, by, cx, cz, cy)
-      line(cx, cz, cy, ax, az, ay)
-      const det = (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
-      if (Math.abs(det) < 0.001) continue
-      for (let z = z0; z <= z1; z++)
-        for (let x = x0; x <= x1; x++) {
-          const u = ((x - ax) * (cz - az) - (z - az) * (cx - ax)) / det
-          const v = ((z - az) * (bx - ax) - (x - ax) * (bz - az)) / det
-          if (u >= 0 && v >= 0 && u + v <= 1) plot(x, z, ay + (by - ay) * u + (cy - ay) * v)
-        }
+    case 'towerWing':
+      return zone === 'tower' || zone === 'secret' || (zone === 'stairs' && y > 12)
+    case 'portraits':
+      return zone === 'wing' || zone === 'cellar' || zone === 'stairs'
+    case 'hall':
+      return zone !== 'tower' && zone !== 'library' && zone !== 'secret'
+    case 'gardens':
+    case 'landscape':
+    case 'pitch':
+    case 'hut':
+    case 'owls':
+      return zone === 'outside'
+  }
+  if (area?.startsWith('room:')) {
+    const [, X, Y, Z] = area.split(':')
+    return Math.abs(x - X) < 20.5 && Math.abs(z - Z) < 21.5 && y > Number(Y) - 2 && y < Number(Y) + 7.2
+  }
+  return true
+}
+const active = (shape) => !shape.owner || shape.owner.visible
+export function buildAirspace(batches, extras = []) {
+  shapes.length = 0
+  const register = (mesh, area, owner = null) => {
+    const g = mesh.geometry,
+      m = mesh.material
+    if (!g?.attributes.position || !m || m.transparent || m.alphaTest > 0 || mesh.userData.noCollision)
+      return
+    if (!g.boundingBox) g.computeBoundingBox()
+    if (g.boundingBox.isEmpty()) return
+    mesh.updateWorldMatrix(true, false)
+    const moving = !!owner || area === 'moving'
+    const transformed = moving || !mesh.matrixWorld.equals(identity)
+    shapes.push({
+      mesh,
+      area,
+      owner,
+      moving,
+      transformed,
+      box: g.boundingBox.clone().applyMatrix4(mesh.matrixWorld),
+      inverse: new Matrix4().copy(mesh.matrixWorld).invert(),
+    })
+  }
+  for (const m of batches) register(m, m.userData.area)
+  for (const [root, area] of extras)
+    root.traverse((o) => {
+      if (o.isMesh) register(o, area, root)
+    })
+}
+const identity = new Matrix4()
+function nearby(start, end) {
+  flightBox
+    .makeEmpty()
+    .expandByPoint(start)
+    .expandByPoint(end)
+    .expandByScalar(R + 0.16)
+  flightBox.min.y += low
+  flightBox.max.y += high
+  candidates.length = 0
+  for (const s of shapes) {
+    if (!active(s)) continue
+    if (s.moving) {
+      s.mesh.updateWorldMatrix(true, false)
+      const matrix = s.mesh.matrixWorld
+      if (Math.abs(matrix.determinant()) < 0.00001) continue
+      s.box.copy(s.mesh.geometry.boundingBox).applyMatrix4(matrix)
+      if (!flightBox.intersectsBox(s.box)) continue
+      s.inverse.copy(matrix).invert()
+    } else if (!flightBox.intersectsBox(s.box)) continue
+    candidates.push(s)
+  }
+}
+let currentShape, depth
+const contactNormal = new V()
+const query = {
+  intersectsBounds: (box) => local.intersectsBox(box),
+  intersectsTriangle(triangle) {
+    let hit = triangle
+    if (currentShape.transformed) {
+      const mat = currentShape.mesh.matrixWorld
+      face.a.copy(triangle.a).applyMatrix4(mat)
+      face.b.copy(triangle.b).applyMatrix4(mat)
+      face.c.copy(triangle.c).applyMatrix4(mat)
+      face.needsUpdate = true
+      hit = face
     }
-  }
-}
-export function outside(p) {
-  if (p.y < 0 || p.y === 44.1 || p.y === 18 || p.y === 9) return false
-  if (p.z >= 98) return true
-  return p.y === 0 && (p.z >= 24 || (p.z >= -6.2 && Math.abs(p.x) < 10.7))
-}
-export function clearHeight(x, z) {
-  const a = Math.abs(x)
-  const overWater = z < 98 && !((z > 20 && a < 4) || (z >= -8 && z <= 22 && a < 12))
-  let floor = overWater ? 3.5 : 0
-  if (heights) {
-    const ix = Math.floor((x - minX) * 2),
-      iz = Math.floor((z - minZ) * 2)
-    if (ix >= 0 && ix < width - 1 && iz >= 0 && iz < depth - 1) {
-      const k = iz * width + ix
-      const top = Math.max(heights[k], heights[k + 1], heights[k + width], heights[k + width + 1])
-      if (top > 0.25) floor = Math.max(floor, top + 0.23)
+    const d = hit.closestPointToSegment(segment, surfacePoint, bodyPoint)
+    if (!(d < R - depth)) return false
+    if (d > 1e-7) normal.subVectors(bodyPoint, surfacePoint).multiplyScalar(1 / d)
+    else {
+      hit.getNormal(normal)
+      if (normal.dot(delta) > 0) normal.negate()
     }
+    if (normal.lengthSq() < 0.5) return false
+    depth = R - d
+    contactNormal.copy(normal)
+    return false
+  },
+}
+function overlap(p) {
+  depth = 0
+  segment.start.set(p.x, p.y + low, p.z)
+  segment.end.set(p.x, p.y + high, p.z)
+  broad.makeEmpty().expandByPoint(segment.start).expandByPoint(segment.end).expandByScalar(R)
+  const zone = flightRegion(p.x, p.y, p.z)
+  for (const s of candidates) {
+    if (!broad.intersectsBox(s.box) || !flightShows(s.area, zone, p.x, p.y, p.z)) continue
+    local.copy(broad)
+    if (s.transformed) local.applyMatrix4(s.inverse)
+    const g = s.mesh.geometry
+    let tree = cache.get(g)
+    if (!tree) {
+      // Lazy immutable BVHs. Keep index order for material and collision data.
+      tree = new MeshBVH(g, { indirect: true })
+      cache.set(g, tree)
+    }
+    currentShape = s
+    tree.shapecast(query)
   }
-  for (const s of spires) {
-    const dx = x - s.x,
-      dz = z - s.z
-    if (Math.abs(dx) >= s.r || Math.abs(dz) >= s.r) continue
-    const r = Math.sqrt(dx * dx + dz * dz)
-    if (r < s.r) floor = Math.max(floor, s.h + Math.min(1, 1 - (r - 0.57) / s.r) * s.cap)
+  return depth
+}
+const start = new V(),
+  end = new V(),
+  next = new V(),
+  old = new V()
+export function clearPath(a, b) {
+  start.copy(a)
+  end.copy(b)
+  if (Math.min(start.y, end.y) < WATER) return false
+  nearby(start, end)
+  delta.subVectors(end, start)
+  const n = Math.max(1, Math.ceil(delta.length() / 0.139))
+  for (let i = 1; i <= n; i++) {
+    next.lerpVectors(start, end, i / n)
+    if (overlap(next) > 0.001) return false
   }
-  return floor
-}
-// The low route and the rooftop are separate passages. A rider never gets
-// snapped up onto a ridge by crossing the edge of an arch.
-function underpass(x, z) {
-  if (z > 17.35 && z < 26.1 && Math.abs(x) < 2.15) return 2.9
-  if (Math.abs(z - 173) < 1.85 && Math.abs(Math.abs(x - 79) - 36) < 6.8) return 2.23
-  return 0
-}
-export function flightFloor(x, z, y) {
-  const ceiling = underpass(x, z)
-  return ceiling && y <= ceiling ? 0 : clearHeight(x, z)
-}
-function goalCollision(x, z, y, baseY = y) {
-  const dz = Math.abs(Math.abs(z - 173) - 43)
-  if (dz > 0.46 || Math.abs(x - 79) > 8.2) return false
-  const lane = Math.round((x - 79) / 6),
-    dx = x - 79 - 6 * lane
-  const height = lane === -1 ? 10.5 : lane === 0 ? 14 : 8.25
-  if (baseY + 0.71 < height && dx * dx + dz * dz < 0.46 ** 2) return true
-  // Sweep the rider's upper body across a circular opening.
-  const top = y + 1.81 - (height + 1.49)
-  const bottom = baseY + 0.71 - (height + 1.49)
-  const far = Math.max(Math.abs(bottom), Math.abs(top))
-  const near = Math.max(0, -top, bottom)
-  const gap = Math.max(0, Math.hypot(dx, near) - 1.58, 1.58 - Math.hypot(dx, far))
-  return gap * gap + dz * dz < 0.39 ** 2
+  return true
 }
 export function safeDescent(x, z, y, ground) {
-  return (
-    ground != null &&
-    ground <= y + 0.02 &&
-    flightFloor(x, z, y) <= ground + 0.02 &&
-    !goalCollision(x, z, y, ground)
-  )
+  if (ground == null || !Number.isFinite(ground) || ground > y + 0.29) return false
+  return clearPath({ x, y, z }, { x, y: ground, z })
 }
-// A single slow frame can cover an entire doorway. Detect the crossing at the
-// same resolution as a collision instead of waiting for the end of a frame.
-export function indoorEntry(x, z, y) {
-  if (y > 2.08) return false
-  return (
-    (z < -6.36 && z > -8 && Math.abs(x) < 1.98) ||
-    (Math.abs(x) > 11.21 && Math.abs(x) < 12.08 && Math.abs(z - 5) < 1.12)
-  )
-}
-export function freeMove(p, v, dt, enter) {
-  const sub = Math.max(1, Math.ceil((v.length() * dt) / 0.18)),
-    step = dt / sub
-  const allowed = (x, z) => p.y >= flightFloor(x, z, p.y) && !goalCollision(x, z, p.y)
-  for (let j = 0; j < sub; j++) {
-    const x = MathUtils.clamp(p.x + v.x * step, -122, 148),
-      z = MathUtils.clamp(p.z + v.z * step, -104, 267)
-    if (v.x && allowed(x, p.z)) p.x = x
-    else v.x = 0
-    if (v.z && allowed(p.x, z)) p.z = z
-    else v.z = 0
-    const ceiling = underpass(p.x, p.z)
-    const below = ceiling && p.y <= ceiling
-    const y = MathUtils.clamp(p.y + v.y * step, below ? 0 : clearHeight(p.x, p.z), below ? ceiling : 96)
-    if (y === p.y || goalCollision(p.x, p.z, y)) v.y = 0
-    else p.y = y
-    if (enter && indoorEntry(p.x, p.z, p.y) && enter()) break
+export function freeMove(p, v, dt) {
+  // Travel less than a capsule radius per sample, even at full boost and low FPS.
+  // Remove only the inward velocity so the rider can slide along a wall or roof.
+  const n = Math.max(1, Math.ceil((v.length() * dt) / 0.135))
+  const d = dt / n
+  start.copy(p)
+  end.copy(p).addScaledVector(v, dt)
+  nearby(start, end)
+  for (let i = 0; i < n; i++) {
+    old.copy(p)
+    next.copy(p).addScaledVector(v, d)
+    delta.subVectors(next, old)
+    for (let pass = 0; pass < 5; pass++) {
+      if (next.y < WATER) {
+        next.y = WATER
+        v.y = Math.max(0, v.y)
+      }
+      const penetration = overlap(next)
+      if (penetration < 0.00003) break
+      next.addScaledVector(contactNormal, penetration + 0.0002)
+      const inward = v.dot(contactNormal)
+      if (inward < -0.99998 * v.length()) v.set(0, 0, 0)
+      else if (inward < 0) v.addScaledVector(contactNormal, -inward)
+      if (pass === 4 && overlap(next) > 0.002) {
+        next.copy(old)
+        v.set(0, 0, 0)
+      }
+    }
+    p.x = next.x
+    p.y = Math.max(WATER, next.y)
+    p.z = next.z
   }
 }
 export function propel(v, dt, p, forward, right, up, boost, sport, stun) {

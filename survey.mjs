@@ -56,11 +56,19 @@ try {
       out.outputFiles[0].text.replaceAll('</script', '<\\/script') +
       '</script></body></html>',
   )
-  await p.waitForFunction(() => window.visit !== undefined, null, { timeout: 90000 })
+  await p.waitForFunction(() => window.visit !== undefined && !!window.draw, null, { timeout: 90000 })
   const cases = {
     lake: { lake: true },
     dusk: { lake: true, dusk: true },
     vista: { sky: true },
+    under: { sky: true, x: 8.7, y: -19.12, z: 65.99, yaw: 1.57, pitch: 0.26 },
+    oak: { sky: true, x: -77.49, y: -16.32, z: 18.1, yaw: -0.12, pitch: 0.396 },
+    surface: { sky: true, x: 34.92, y: -31.85, z: 74, yaw: 0.494, pitch: 0.169 },
+    highest: { sky: true, x: 46, y: 123, z: 69, yaw: 0.494, pitch: -0.936 },
+    belfry: { sky: true, x: 21.56, y: 48, z: 21.9, yaw: 0.953, pitch: 0.013 },
+    behind: { sky: true, x: -104, y: 18, z: -115, yaw: -2.492, pitch: 0.016 },
+    quaffle: { sky: true, x: 66, y: 19.7, z: 146, yaw: -2.64, pitch: -0.295 },
+    walk: { x: -23, y: 3.5, z: -35.94, yaw: -1.47, pitch: 0.04 },
     lakeStairs: { sky: true, x: 28.4, y: 16.31, z: 66.52, yaw: -0.053, pitch: -0.879 },
     ferry: { sky: true, x: 28.4, y: 16.31, z: 66.52, yaw: -0.053, pitch: -0.879, dusk: true },
     terrace: { sky: true, x: 32, y: 18, z: 84, yaw: 0.218, pitch: -0.495 },
@@ -150,7 +158,7 @@ try {
       }
       window.draw()
     }, cases[id])
-    await p.screenshot({ path: '/tmp/' + id + '9.jpg', quality: 93, timeout: 120000 })
+    await p.screenshot({ path: '/tmp/' + id + '10.jpg', quality: 93, timeout: 120000 })
     console.log(id)
   }
 } finally {

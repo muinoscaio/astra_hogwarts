@@ -78,7 +78,7 @@ try {
         label: document.getElementById('trackTitle').textContent,
       }))
       assert(soundtrack.playing && soundtrack.looping)
-      if (!local) assert.equal(soundtrack.label, 'The Glass Clock')
+      assert.equal(soundtrack.label, await p.locator('#themeLabel').textContent())
       await p.keyboard.press('b')
       assert(await p.evaluate(() => window.musicTest.paused))
       console.log('Verified music playback and pause in Chrome.')

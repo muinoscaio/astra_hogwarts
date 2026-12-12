@@ -56,7 +56,7 @@ vec3 moonlight(vec3 d){
  vec2 face=vec2(dot(d,vec3(-lunar.z,0.,lunar.x)),d.y-lunar.y);
  float craters=fbm(face*128.+4.);
  result=mix(result,vec3(1.68,1.84,1.99)*(.18+craters*craters*2.26),disc);
- return mix(result,vec3(.042,.081,.143),.67*exp(-height*8.));
+ return mix(result,vec3(.062,.101,.16),.77*exp(-height*5.));
 }
 `
 // Slope and height of a periodic, wind-driven surface. Integer wave vectors
