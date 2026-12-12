@@ -1,0 +1,35 @@
+# Brooms and Quidditch
+
+[Play Astra Hogwarts](https://muinoscaio.github.io/astra_hogwarts/) · [Controls](README.md#controls) · [Castle guide](CASTLE.md)
+
+## First flight
+
+Press **T** to start above the viaduct facing the castle. Aim with the mouse and hold **W** to fly toward the towers. Turn back over the bridge to find the pitch beyond the gardens.
+
+Press **R** to mount where you stand. Indoors, the broom hovers low and follows the stairs and corridors. Land before using your wand or interacting with a portrait. Outdoors, move over open grass, the bridge or the courtyard and press **R** for an automatic descent. Rooftops are off limits for landing.
+
+| Action | Control |
+| --- | --- |
+| Steer and aim | **WASD**, mouse or arrow keys |
+| Climb or descend | **Space** or **C** |
+| Boost | Hold **Shift** · release to recharge |
+| Open the match menu or pause | **Q** |
+| Shoot, call for a pass or steal | **E** or left click |
+| Pass to your teammate | **G** |
+| Track the current target | Hold **Z** |
+| Toggle sound | **B** |
+
+On touchscreens, steer with the left stick and drag the view to aim. Use the arrows for altitude, **»** for boost and **◎** to track the target. Tap the action buttons to shoot or pass.
+
+## Play for the House Cup
+
+Press **Q**, pick your house and start the match. This is a single-player, three-a-side version of Quidditch. Each team has a Keeper. You play both Chaser and Seeker.
+
+1. **Aim for the north hoops.** You start with the Quaffle. Line up the centre hoop and shoot. Aim assist helps with direction, but the Keeper can still save the shot. A goal earns **10 points**.
+2. **Move the ball.** Press **G** to pass. When a teammate has the Quaffle, press **E** to call for it. If an opponent takes it, close the gap to about five metres and press **E** to steal.
+3. **Dodge the Bludgers.** A hit briefly slows you down and can knock the Quaffle loose.
+4. **Watch for the gold marker.** The Snitch appears in the final 30 seconds. Hold **Z** to track it and fly close enough to catch it. A catch adds **150 points** and ends the match. Otherwise, the score after two minutes of play decides the result.
+
+Use **Q** to pause, restart or leave. Leaving returns you to where you were before the match.
+
+The [score](music/CREDITOS.md) changes automatically between exploration, flight and Quidditch. Open **H** outside a match to adjust music volume or choose your own audio file.

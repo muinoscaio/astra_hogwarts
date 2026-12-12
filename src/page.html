@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Astra Hogwarts · Explore the castle</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="metal" x1=".1" x2=".8" y1="0" y2="1"><stop stop-color="#fff1b3"/><stop offset=".4" stop-color="#eab96d"/><stop offset=".72" stop-color="#ffe1a7"/><stop offset="1" stop-color="#bc8244"/></linearGradient>
+<g id="branch" stroke="url(#metal)" fill="none" stroke-width="1.5">
+<path d="M49 103Q2 83 11 36M26 84Q9 79 6 65Q17 69 26 84ZM18 72Q4 63 4 49Q15 58 18 72ZM13 57Q2 43 8 31L13 57ZM10 40Q8 23 19 18Z"/>
+<path d="M28 88Q13 84 9 80Q15 94 38 96M21 75L19 60Q27 67 21 75M14 58Q12 47 17 43L14 58"/>
+</g>
+<symbol id="crest" viewBox="0 0 100 110">
+<use href="#branch"/><use href="#branch" transform="translate(100 0) scale(-1 1)"/>
+<g stroke="url(#metal)" stroke-width="2.6" fill="#17191eda">
+<path d="M26 23L22 9 37 17 41 8 45 16 50 3 55 16 59 8 63 17 78 9 74 23 50 20Z"/>
+<path d="M18 28L50 21 82 28 78 60Q75 81 50 95Q25 81 22 60Z"/>
+<path d="M24 33L50 27 76 33 73 59Q70 78 50 89Q30 78 27 59Z" fill="none" stroke-width="1.4"/>
+</g>
+<path fill="url(#metal)" d="M30 38H47L42 42V53H58V42L53 38H70L65 42V67L69 71H53L58 67V57H42V67L47 71H31L35 67V42ZM50 29L53 34 50 39 47 34ZM50 73L53 78 50 83 47 78ZM45 102L50 96 55 102 50 109Z"/>
+</symbol>
+<symbol id="audio" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="off" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M4 15V20H9M15 20H20V15"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><path d="M8 8C8 2 17 2 16 8C16 11 12 11 12 15M12 19V19.6" stroke-width="2.1"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="1" width="14" height="22" rx="7"/><path d="M12 6V10"/></symbol>
+<symbol id="magic" viewBox="0 0 40 40"><path d="M5 35L23 17M7 36L23 19M24 6L26 14 34 16 26 18 24 26 22 18 14 16 22 14Z" fill="currentColor"/><path d="M10 11L14 12M13 5L17 9M31 23L35 27M28 30L29 34M31 9L35 5"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.6 14a9 9 0 0 1-10.5-11A9 9 0 1 0 20.6 14Z"/><path d="M17 2v6m-3-3h6"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.6 1.6m10.8 10.8L19 19M5 19l1.6-1.6M17.4 6.6 19 5"/></symbol>
+</defs></svg>
+<canvas id="view" tabindex="0" aria-label="First-person view of Hogwarts"></canvas>
+<div class="shade"></div>
+<header id="hud">
+<div class="identity"><svg><use href="#crest"/></svg><div>Hogwarts<small>School of Witchcraft and Wizardry</small></div></div>
+<div id="compass"><canvas width="760" height="116" id="bearing"></canvas></div>
+<nav>
+<button id="book" aria-label="Student Journal" title="Student Journal (J)"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20M6 9L9 10M15 10L18 9M6 13L9 14M15 14L18 13"/></svg></button>
+<button id="sound" aria-label="Enable sound" title="Sound (B)"><svg><use href="#off"/></svg></button>
+<button id="hour" aria-label="Switch to dusk"><svg><use href="#moon"/></svg></button>
+<button id="screen" aria-label="Toggle full screen" title="Full screen"><svg><use href="#full"/></svg></button>
+<button id="help" aria-label="Controls" title="Controls (H)"><svg><use href="#info"/></svg></button>
+</nav>
+</header>
+<section id="arrival"><div class="arrival-title">Hogwarts</div><div class="arrival-line"><i></i>School of Witchcraft and Wizardry<i></i></div><button id="enter">Enter the castle <svg viewBox="0 0 32 16"><path d="M1 8h27m-6-6 7 6-7 6"/></svg></button></section>
+<div class="aim"></div>
+<button id="location" aria-label="Open map"><span class="dial"><canvas id="mini" width="340" height="340"></canvas><i>N</i></span><span class="label"><small id="area">Ground Floor</small><span id="name">Entrance Hall</span><span class="hint"><kbd>M</kbd> Map</span></span></button>
+<div id="explore"><svg><use href="#mouse"/></svg><span>Click to explore</span></div>
+<button id="spell" title="Light wand (F)"><span class="spelltext"><kbd>F</kbd> Lumos</span><span class="sigil"><svg><use href="#magic"/></svg></span></button>
+<button id="portal" hidden><kbd>E</kbd> <span></span></button><div id="stick"><div></div></div><div id="notice" role="status"></div>
+<button id="themeButton" type="button"><svg viewBox="0 0 24 24"><path d="M9 17V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="18" cy="16" rx="3" ry="2.4"/></svg><span id="themeLabel">The Glass Clock</span></button>
+<div id="actions">
+<button id="leaveDorm" hidden><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span>Return to common room</span><kbd>X</kbd></button>
+<button id="ride" title="Mount broom (R)" aria-label="Fly or land"><svg viewBox="0 0 32 32"><path d="M14 19L28 4Q30 2 30 5L16 21M12 17L18 23M14 18C7 16 7 24 2 27Q12 32 17 21M12 22L8 26M15 11L17 9M20 17L23 14"/></svg><span id="rideLabel">Fly</span><kbd>R</kbd></button>
+<button id="play" title="Play Quidditch (Q)" aria-label="Play Quidditch"><svg viewBox="0 0 32 32"><circle cx="16" cy="7" r="5"/><circle cx="5" cy="14" r="4"/><circle cx="27" cy="14" r="4"/><path d="M5 18V27M16 12V30M27 18V27"/></svg><span>Quidditch</span><kbd>Q</kbd></button>
+<button id="soar" title="Fly above the castle (T)">Fly above <kbd>T</kbd></button>
+</div>
+<div id="speedometer"><div><b id="speed"></b><span id="alt"></span></div><div class="bar"><i id="reserve"></i></div><span id="flightHint"></span></div>
+<div id="altitude"><button id="follow" aria-label="Track target">◎</button><button id="up" aria-label="Ascend">↑</button><button id="dash" aria-label="Boost">»</button><button id="down" aria-label="Descend">↓</button></div>
+<div id="sport">
+<div id="board"><div><span id="home"></span><b id="scoreA">0</b></div><time id="time">2:00</time><div><b id="scoreB">0</b><span id="visitors"></span></div></div>
+<div id="possession"></div>
+<div id="callout" role="status"></div>
+<canvas id="radar" width="216" height="300"></canvas>
+<div class="goals" id="ring0"><i>➤</i><span></span></div><div class="goals" id="ring1"><i>➤</i><span></span></div><div class="goals" id="ring2"><i>➤</i><span></span></div>
+<div class="goals" id="locator"><i>➤</i><span></span></div><div class="goals" id="golden"><i>➤</i><span></span></div><div class="goals" id="danger"><i>➤</i><span></span></div>
+<div id="matchControls"><button id="pass"><kbd>G</kbd> Pass</button><button id="throw"><kbd>E</kbd> <span>Shoot</span></button></div>
+<button id="pauseMatch" aria-label="Pause match" title="Pause (Q)">Ⅱ</button>
+</div>
+<dialog id="quidditch">
+<small>Hogwarts · House Cup</small>
+<h1 id="qtitle">Quidditch</h1>
+<div id="lineup" class="tabs"></div>
+<div id="qrules">
+<p>Three a side · 2 minutes</p>
+<p>Aim for the golden hoops. Each goal earns 10 points. Dodge the Bludgers and catch the Snitch in the last 30 seconds to earn 150 points and end the match.</p>
+<div class="keys desktopKeys"><div>Fly and aim<span>W A S D · Mouse</span></div><div>Ascend and descend<span>Space · C</span></div><div>Boost<span>Shift</span></div><div>Shoot, call for or steal the Quaffle<span>Click or E</span></div><div>Track your target <span>Hold Z</span></div><div>Pass to teammate<span>G</span></div><div>Pause<span>Q</span></div></div>
+<p class="touchKeys">Move with the left stick, drag to aim and use the arrows to climb or dive. Hold ◎ to follow the target. Get close to steal the Quaffle.</p>
+</div>
+<div id="qresult" hidden></div>
+<div class="dialogActions"><button id="qstart">Start match</button><button id="restart">Restart</button><button id="qexit">Cancel</button></div>
+</dialog>
+
+<dialog id="atlas">
+<button class="close" aria-label="Close">×</button><small>Hogwarts</small>
+<h1>Castle Map</h1>
+<div class="tabs"></div>
+<div class="spread"><div class="plan"><canvas id="map" width="820" height="860"></canvas></div>
+<div><p id="routeNote">Select a destination to travel there.</p><div id="destinations"></div></div></div>
+</dialog>
+<dialog id="riddle"><button class="close" aria-label="Close">×</button><small>Ravenclaw Tower</small><h1>The Eagle’s Riddle</h1><p>I have no mouth. Call out to me and I will give you back your voice. What am I?</p><div class="tabs"><button data-choice="wind">The wind</button><button data-choice="echo">An echo</button><button data-choice="owl">An owl</button></div><p id="clue"></p></dialog>
+<dialog id="journal"><button class="close" aria-label="Close">×</button>
+<small>Hogwarts · First Year</small><h1>Student Journal</h1>
+<div class="tabs" id="houses"></div>
+<p>Choose your house. Pick a lesson to travel there, then press <strong>E</strong> to take part.</p>
+<div id="classes"></div><footer><span id="status"></span><button id="newday">Start a new day</button></footer></dialog>
+<dialog id="guide"><button class="close" aria-label="Close">×</button><small>Hogwarts</small><h1>How to explore</h1>
+<div class="music"><small>Soundtrack · B</small><span id="trackTitle">The Glass Clock</span><small id="musicState"></small>
+<input id="musicVolume" type="range" aria-label="Music volume" min="0" max="100" value="45">
+<div><button type="button" id="themeGuide">Follow the scene</button> · <label>Use my audio<input id="track" type="file" accept="audio/*"></label> · <button id="restore">Restore defaults</button></div></div>
+<div class="keys"><div>Mount or land <span>R</span></div><div>Fly above the castle <span>T</span></div><div>Ascend, descend and boost <span>Space · C · Shift</span></div><div>Quidditch <span>Q</span></div>
+<div>Walk <span>W A S D</span></div><div>Look around <span>Mouse or arrows</span></div>
+<div>Moonlight or dusk <span>N</span></div><div>Lake view <span>L</span></div><div>Toggle sound <span>Y</span></div><div>Journal and lessons <span>J</span></div><div>Interact <span>E</span></div><div>Leave dormitory <span>X</span></div><div>Run <span>Shift</span></div><div>Open the map <span>M</span></div>
+<div>Light wand <span>F</span></div><div>Release mouse <span>Esc</span></div><div>Toggle interface <span>V</span></div>
+</div>
+<p>Start at the Entrance Hall. Walk straight ahead to the Great Hall or take the Marble Staircase on your left. Step onto a moving staircase and press E to swing it to another landing. Wait for it to lock before stepping off.</p>
+<p>The Library is west of the sixth landing. The next landing leads to Ravenclaw Tower. On the top floor, head north to the Gryffindor portrait. Walk past the tapestry three times to find the Room of Requirement. In the dungeons, look for a bare wall in the west and a stack of barrels in the east.</p>
+<p>Press T to take off over the bridge. Follow the road away from the castle to reach the gardens, the Owlery and the stadium. On touchscreens, move with the left stick and drag on the right to look around.</p>
+</dialog>
+<div id="load"><svg><use href="#crest"/></svg>Hogwarts<small>Preparing the castle</small></div>
+<script>/*APP*/</script>
+<!-- Hair 02 by Elvaerwyn, https://static.makehumancommunity.org/assets/assetpacks/hair02.html
+CC BY https://creativecommons.org/licenses/by/4.0/ with changes to mesh, scale, texture and colour.
+Original music uses CC0 samples by Versilian Studios, VSCO 2 CE and VCSL. -->
+</body></html>

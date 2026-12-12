@@ -1,0 +1,129 @@
+import { chromium } from 'playwright'
+import { build } from 'esbuild'
+import fs from 'node:fs'
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+  args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+})
+try {
+  const p = await browser.newPage({ viewport: { width: 972, height: 612 } })
+  p.on('pageerror', console.error)
+  p.on('console', (m) => console.log(m.text().slice(0, 260)))
+  let out = await build({
+    entryPoints: ['src/main.js'],
+    bundle: true,
+    minify: true,
+    write: false,
+    loader: {
+      '.mp3': 'dataurl',
+      
+      '.jpg': 'dataurl',
+      '.webp': 'dataurl',
+      '.svg': 'dataurl',
+    },
+    plugins: [
+      {
+        name: 'check',
+        setup(build) {
+          build.onLoad({ filter: /control\.js$/ }, (a) => ({
+            contents: fs
+              .readFileSync(a.path, 'utf8')
+              .replace(
+                'return tick',
+                'window.visit = (name)=>travel(typeof name==="string"?places.find(l=>l.name===name):name);return tick',
+              ),
+          }))
+          build.onLoad({ filter: /main\.js$/ }, (a) => ({
+            contents: fs
+              .readFileSync(a.path, 'utf8')
+              .replace('prev && software', 'false')
+              .replace('requestAnimationFrame(animate)', 'null')
+              .replace(
+                '  animate(then)',
+                '  window.draw=()=>animate(performance.now());window.finishTurn=()=>{for(let j=0;j<15;j++)for(let f of frames)f(performance.now()*.001+j*.19,camera)};document.body.classList.add("moving")',
+              ),
+          }))
+        },
+      },
+    ],
+  })
+  p.setDefaultTimeout(120000)
+  await p.setContent(
+    fs.readFileSync('dist/index.html', 'utf8').split('<script>')[0] +
+      '<script>' +
+      out.outputFiles[0].text.replaceAll('</script', '<\\/script') +
+      '</script></body></html>',
+  )
+  await p.waitForFunction(() => window.visit !== undefined, null, { timeout: 90000 })
+  const cases = {
+    lake:{lake:true},vista: { sky: true },
+    arcade:{x:17.5,y:0,z:5,yaw:-Math.PI/2,pitch:.06},
+    viaduct:{x:1.3,y:0,z:69,yaw:.028,pitch:.298},
+    westhall:{x:-18.21,y:0,z:5,yaw:Math.PI/2,pitch:.083},
+    fromGarden: { x: 73, y: 0, z: 5, yaw: 1.63, pitch: 0.424 },
+    fromStones: { x: -103, y: 0, z: 4.2, yaw: -Math.PI / 2, pitch: 0.29 },
+    texture: { x: -69, y: 14, z: -59.84, yaw: 0.675, pitch: 0.151 },
+    fromClass: { x: 51.62, y: 0, z: -6, yaw: -Math.PI / 2, pitch: 0.096 },
+    portrait: { x: -27.8, y: 24.5, z: -42, yaw: -Math.PI / 2, pitch: 0.11 },
+    clockview: { x: -84, y: 0, z: 5, yaw: -Math.PI / 2, pitch: 0.46 },
+    crossing: { x: -57.9, y: 0, z: 5.24, yaw: Math.PI / 2, pitch: 0.04 },
+    glazed: { x: 69, y: 0, z: 7.4, yaw: 0, pitch: 0.12 },
+    models: { x: 2.64, y: 0, z: -4.22, yaw: Math.PI, pitch: -0.065 },
+    hut: 'Hagrid’s Hut',
+    insidehut: 'Inside Hagrid’s Hut',
+    arena: 'Quidditch Pitch',
+    stand: 'Quidditch Stands',
+    grounds: 'Outer Gardens',
+    owls: 'Owlery',
+    towerout: { x: -8, y: 0, z: 135, yaw: 1.015, pitch: 0.41 },
+    west: 'Clock Tower Courtyard',
+    stone: 'Stone Circle',
+    east: 'Transfiguration Courtyard',
+    time: 'Clock Tower',
+    hallway: 'Entrance Hall',
+    steps: 'Marble Staircase',
+    need: 'Room of Requirement',
+    kitchens: 'Kitchens',
+    books: 'Library Walkway',
+    rare: 'Restricted Section',
+    wood: 'Wooden Bridge',
+    marble: { x: -6, y: 0, z: -11.85, yaw: Math.PI / 2, pitch: 0.38 },
+    gry: 'Gryffindor',
+    rav: 'Ravenclaw',
+    sly: 'Slytherin',
+    huf: 'Hufflepuff',
+    entry: 'Seventh-Floor Corridor',
+    hole: { x: -29, y: 24.5, z: -42.62, yaw: 0, pitch: 0 },
+    spiral: 'Ravenclaw Staircase',
+    library: 'Library',
+    hall: 'Great Hall',
+    corridor: 'West Wing · Ground Floor',
+    stairs: 'Grand Staircase',
+    potions: 'Potions',
+    garden: 'Viaduct Courtyard',
+    study: 'Study Hall',
+    charm: 'Charms',
+    beds: 'Dormitory · Gryffindor',
+    green: 'Herbology Greenhouse',
+    outside: 'Stone Bridge',
+    barrel: { x: 67 / 3, y: -7, z: 3.6, yaw: Math.PI, pitch: 0.1 },
+    secret: { x: -67 / 3, y: -7, z: 3.6, yaw: Math.PI, pitch: 0.1 },
+    eagle: { x: -54, y: 24.5, z: -26, yaw: 0, pitch: 0.11 },
+  }
+  for (let id of process.argv.slice(2)) {
+    await p.evaluate((n) => {
+      if (n?.sky) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }))
+      else if(!n.lake)window.visit(n)
+      document.body.classList.add('moving')
+      if (n.z === -42.62) {
+        document.getElementById('portal').click()
+        window.finishTurn()
+      }
+      window.draw()
+    }, cases[id])
+    await p.screenshot({ path: '/tmp/' + id + '6.jpg', quality: 93, timeout: 120000 })
+    console.log(id)
+  }
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,276 @@
+import {night,illumination,lightVolume,moon,timeControl} from './night.js'
+import {reflections} from './loch.js'
+import {buildClearance} from './clearance.js'
+import { campusReady } from './campus.js'
+import { grounds } from './grounds.js'
+import { optics } from './optics.js'
+import { tower } from './towers.js'
+import { lightRooms } from './lounges.js'
+import { wand, gates, guardReady } from './spells.js'
+import { inhabitants } from './people.js'
+import { buildGrand, grand, portraitsReady } from './grand.js'
+import { T, V, scene, frames, group, finishLights, lion, loaded, places, batches } from './world.js'
+import { exterior } from './exterior.js'
+import { interior } from './interior.js'
+import { control } from './control.js'
+const canvas = document.querySelector('#view')
+async function run() {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const gl = renderer.getContext(),
+    info = gl.getExtension('WEBGL_debug_renderer_info')
+  const software = info && /swiftshader|llvmpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  const camera = new T.PerspectiveCamera(64, 1, 0.04, 840)
+  function resize(moving = false) {
+    let w = innerWidth,
+      h = innerHeight
+    renderer.setPixelRatio(
+      Math.min(
+        devicePixelRatio,
+        1.65,
+        Math.sqrt((moving === true && software ? 210000 : software ? 1100000 : 2300000) / w / h),
+      ),
+    )
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.fov = w / h < 1 ? 79 : 64
+    camera.updateProjectionMatrix()
+  }
+  resize()
+  addEventListener('resize', resize)
+  const sun = new T.DirectionalLight(0xffc592, 2.24)
+  sun.position.set(-95, 56, 32)
+  scene.add(sun)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, { left: -92, right: 92, top: 92, bottom: -92, near: 1, far: 270 })
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.normalBias = 0.057
+  sun.shadow.bias = -0.00018
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.BasicShadowMap
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = false
+  const ambient = new T.HemisphereLight(0xc6d7ff, 0xbda598, 1.39)
+  scene.add(ambient)
+  const warm = new T.PointLight(0xffaa65, 0, 16, 1.6)
+  scene.add(warm)
+  await Promise.all([
+    campusReady,
+    guardReady,
+    portraitsReady,
+    lion.decode(),
+    document.fonts.load('24px Cinzel'),
+    loaded(),
+  ])
+  exterior()
+  interior()
+  buildGrand()
+  grounds()
+  buildClearance(batches)
+  finishLights()
+  lightRooms()
+  inhabitants()
+  gates()
+  wand(camera)
+  lightVolume()
+  timeControl()
+  const tick = control(camera, renderer),
+    drawScene = optics(renderer, scene, camera, software)
+  let startTime = performance.now(),
+    then = startTime,
+    prev = '',
+    low = false,
+    lastMove = 0
+  function animate(time) {
+    const t = (time - startTime) * 0.001,
+      dt = Math.min(camera.userData.aerial ? 0.18 : 0.07, (time - then) * 0.001)
+    then = time
+    tick(dt, t)
+    const p = camera.position
+    const lake=camera.userData.lake
+    if(lake){
+      const mobile=camera.aspect<1
+      p.set(55,-27.2,88)
+      camera.rotation.set(mobile?.329:.287,.534,0,'YXZ')
+    }
+    const view = [
+      p.x,
+      p.y,
+      p.z,
+      camera.rotation.x,
+      camera.rotation.y,
+      canvas.width,
+      canvas.height,night.value,
+      document.querySelector('#spell').className,
+    ].join()
+    const air = camera.userData.aerial||lake,
+      cellar = !air && p.y < -0.04 && p.z < 23,
+      annex = !air && Math.abs(p.x) > 53.29 && p.z < 24 && p.y < 6.5 && p.y >= 0,
+      crossing = !air && p.z > -13.42 && p.z < -9.9 && p.x < -9.4 && p.x > -26 && p.y >= 1,
+      archive = !air && p.x < -40 && p.z < -18 && p.y >= 14 && p.y < 17.46,
+      need = !air && p.z < -38 && p.z > -46.4 && p.x >= -27.68 && p.x < -12 && p.y > 24 && p.y < 31,
+      inside = !air && (grand(p.x, p.z) || need)
+    if (prev === view && document.querySelector('dialog[open]')) {
+      requestAnimationFrame(animate)
+      return
+    }
+    if (prev === view) {
+      if (low && time - lastMove > 160) {
+        low = false
+        resize()
+      } else if (time - (animate.lastDraw || 0) < (software ? 320 : 33)) {
+        requestAnimationFrame(animate)
+        return
+      }
+    } else if (prev && software) {
+      lastMove = time
+      if (!low) {
+        low = true
+        resize(true)
+      }
+    }
+    prev = [
+      p.x,
+      p.y,
+      p.z,
+      camera.rotation.x,
+      camera.rotation.y,
+      canvas.width,
+      canvas.height,night.value,
+      document.querySelector('#spell').className,
+    ].join()
+    animate.lastDraw = time
+    warm.position.copy(p)
+    warm.position.y += 1
+    warm.intensity =
+      ((p.z < 22 && Math.abs(p.x) > 15) || p.z < -9) && p.y < 32 ? (inside ? 12 : 26) : 2.4
+    const inWing = !air && !annex && Math.abs(p.x) > 16 && p.y < 17 && p.z < 24
+    const indoors = cellar || crossing || (inWing && (p.z < 1.8 || p.z > 8.2 || p.y > 7))
+    if (annex) warm.intensity = 1.14
+    if (cellar || archive || need) warm.intensity = cellar && Math.abs(p.x) < 12 ? 33 : 20
+    for (const mesh of batches) {
+      const a = mesh.userData.area
+      if (a === 'archive') {
+        mesh.visible = archive || (inside && p.x < -32 && p.y >= 14 && p.y < 17.5)
+        continue
+      }
+      if (a === 'need') {
+        mesh.visible = need || (inside && p.z < -37 && p.y > 24 && p.y < 31)
+        continue
+      }
+      if (a === 'kitchens') {
+        mesh.visible = cellar
+        continue
+      }
+      if (a === 'clockShell') {
+        mesh.visible = (!indoors && !inside) || air
+        continue
+      }
+      if (a === 'eastern' || a === 'western') {
+        const near = a === 'eastern' ? p.x > 32 : p.x < -32
+        mesh.visible = air || (!inside && !cellar && (near || (!indoors && !inWing)))
+        continue
+      }
+      if (air) {
+        mesh.visible =
+          !a.startsWith('room') && !['portraits', 'grand', 'towerWing', 'moving'].includes(a)
+        if (document.body.classList.contains('match') && ['gardens', 'hut', 'owls'].includes(a))
+          mesh.visible = false
+        continue
+      }
+      if (['gardens', 'hut', 'pitch', 'landscape', 'owls'].includes(a)) {
+        mesh.visible = !inside && !inWing && (p.z > 18 || p.y > 40)
+        if (p.z > 97 && a === 'pitch' && p.x < -30) mesh.visible = false
+        if (p.z > 97 && a === 'hut' && p.x > 40) mesh.visible = false
+        continue
+      }
+      if (
+        p.z > 97 &&
+        (a.startsWith('room') || ['portraits', 'grand', 'moving', 'towerWing'].includes(a))
+      ) {
+        mesh.visible = false
+        continue
+      }
+      if (a === 'room:69:0:-19') {
+        mesh.visible = !air && p.x > 51 && p.z < 18 && p.y < 6.9
+        continue
+      }
+      if (a === 'towerWing') {
+        mesh.visible = inside && !archive && p.y > 13
+        continue
+      }
+      if (a.startsWith('room') && inside) {
+        const [, x, y, z] = a.split(':')
+        mesh.visible =
+          tower(+x, +z) &&
+          Math.abs(p.x - x) < 15 &&
+          Math.abs(p.z - z) < 20 &&
+          p.y > y * 1 - 1 &&
+          p.y < y * 1 + 7
+        continue
+      }
+      if (a === 'grand' || a === 'moving') {
+        mesh.visible =
+          (archive && p.x > -48) ||
+          (inside && !tower(p.x, p.z)) ||
+          (inside && p.x > -44 && p.z > -43) ||
+          (p.x < -16 && p.x > -26 && p.z < 1)
+        continue
+      }
+      if (inside) {
+        mesh.visible = a === 'wing-1'
+        continue
+      }
+      mesh.visible = true
+      if (a === 'cliffs' || a === 'outside' || a === 'castle') mesh.visible = !indoors
+      if (a === 'bridge') mesh.visible = !inWing
+      if (a === 'gate') mesh.visible = !indoors
+      if (a === 'hall') mesh.visible = !indoors || crossing || cellar
+      if (a === 'castle' && !annex && Math.abs(p.x) > 47 && p.y > 0 && p.y < 7) mesh.visible = false
+      if (a === 'cliffs' && p.z < -8 && Math.abs(p.x) < 12 && p.y < 14) mesh.visible = false
+      if (a.startsWith('wing') && inWing && p.x * Number(a.slice(4)) < 0) mesh.visible = !indoors
+      if (a.startsWith('room')) {
+        let [, x, y, z] = a.split(':')
+        mesh.visible =
+          Math.abs(p.x - x) < 17 && Math.abs(p.z - z) < 17 && p.y > y * 1 - 1 && p.y < y * 1 + 8
+      }
+    }
+    sun.intensity = inside || indoors ? 0 : 2.24
+    ambient.intensity = inside || indoors ? 1.08 : 1.39
+    if (inside) scene.fog.density = 0.012
+    else scene.fog.density = p.z > 97 ? 0.00384 : 0.0048
+    illumination(sun,ambient,warm,inside,indoors,cellar)
+    if(night.value) scene.fog.density=inside||indoors?.011:lake?.0044:.00397
+    if(lake)warm.intensity=0
+    for (const fn of frames) fn(t, camera)
+    const outsideZone = p.z > 95
+    if (
+      !lake && !inside &&
+      !inWing &&
+      (!renderer.shadowMap.hasCastle || renderer.shadowMap.zone !== outsideZone||renderer.shadowMap.night!==night.value)
+    ) {
+      renderer.shadowMap.zone = outsideZone
+      const z = outsideZone ? 162 : 0
+      sun.target.position.set(0, 0, z)
+      sun.target.updateMatrixWorld()
+      renderer.shadowMap.night=night.value
+      if(night.value) sun.position.copy(moon).multiplyScalar(206).add(sun.target.position)
+      else sun.position.set(-140, 94, z + 49)
+      const w = outsideZone ? 146 : 108
+      Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, far: 395 })
+      sun.shadow.camera.updateProjectionMatrix()
+      renderer.shadowMap.needsUpdate = true
+      renderer.shadowMap.hasCastle = true
+    }
+    if(lake)renderer.shadowMap.needsUpdate=false
+    reflections(renderer,camera,night.value)
+    drawScene()
+    requestAnimationFrame(animate)
+  }
+  animate(then)
+  document.querySelector('#load').remove()
+}
+run().catch((e) => {
+  document.querySelector('#load').textContent =
+    'The castle could not load. Check that WebGL 2 is enabled and reload.'
+  console.error(e)
+})
