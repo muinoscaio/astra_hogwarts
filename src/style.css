@@ -1568,3 +1568,194 @@ body:not(.match) #follow {
 #journey::-moz-progress-bar {
   background: #e2bc78;
 }
+#midnight {
+  width: min(820px, 94vw);
+  padding: 9px;
+  background: #422619;
+  border: 2px solid #b69a62;
+  box-shadow: 0 18px 62px #0009;
+}
+#midnight .ink {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: #40291c;
+  background: linear-gradient(
+    to right,
+    #c7a66a,
+    #f6e4b6 7%,
+    #f1ddb0 40%,
+    #d9bb83 48%,
+    #90643a 50%,
+    #ddc18d 52%,
+    #f6e5bd 58%,
+    #f0dbac 94%,
+    #d3b47b
+  );
+  font:
+    21px/1.33 Garamond,
+    serif;
+}
+#midnight .ink > div,
+#midnight article {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin: 12px;
+  padding: 4.2% 7%;
+  outline: 1px solid #984d2e80;
+  min-height: 405px;
+}
+#midnight h2 {
+  font: 27px/1.21 Cinzel;
+  color: #502e1c;
+  margin: 0;
+}
+#midnight small {
+  font: 12px Cinzel;
+  letter-spacing: 0.15em;
+  color: #885434;
+}
+#midnight em,
+#midnight #secretClue {
+  font:
+    italic 18px/1.28 Garamond,
+    serif;
+  color: #744228;
+}
+#midnight p {
+  margin: 0;
+  text-align: left;
+  color: #3d291c;
+  font:
+    20px/1.38 Garamond,
+    serif;
+}
+#midnight #secretClue {
+  border-top: 1px solid #a78a54;
+  padding-top: 18px;
+}
+#midnight .reading {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: auto;
+  font: 14px Cinzel;
+}
+.reading button {
+  color: #663b21;
+  padding: 9px 5px;
+}
+#midnight .close {
+  background: #321f14;
+  color: #fff1cc;
+  z-index: 1;
+  width: 31px;
+  height: 31px;
+  top: 9px;
+  right: 10px;
+}
+#atlasStar {
+  width: 76%;
+  height: auto;
+  max-width: 192px;
+  color: #a37540;
+  stroke: currentColor;
+  stroke-width: 1.04;
+  transition: transform 0.65s;
+}
+@media (max-width: 630px) {
+  #midnight .ink {
+    display: block;
+    background: #efdbac;
+    padding: 1px;
+  }
+  #midnight .ink .starsheet {
+    display: none;
+  }
+  #midnight .ink > article {
+    min-height: 300px;
+  }
+  #midnight .ink .starsheet:first-child {
+    display: none;
+  }
+}
+#equipment {
+  width: min(856px, 95vw);
+  padding: 32px 24px 26px;
+  background: radial-gradient(ellipse at 43% 39%, #415c70, #112335 68%, #07121d);
+}
+#equipment h1 {
+  margin: 0 0 10px;
+}
+#broomView {
+  width: 100%;
+  height: clamp(145px, 36vh, 357px);
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  filter: drop-shadow(3px 14px 9px #060f1fa8);
+}
+#broomView:active {
+  cursor: grabbing;
+}
+#equipment p {
+  margin: 4px auto 18px;
+  font: 13px Manrope;
+  color: #d9d4c4;
+}
+.caseControls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.caseControls button {
+  padding: 10px 18px;
+  border: 1px solid var(--fine);
+  border-radius: 4px;
+  font: 14px Cinzel;
+}
+#takeFlight {
+  background: #ebcf8f;
+  color: #211c15;
+}
+@media (max-width: 820px) {
+  #gearCase {
+    display: none;
+  }
+  .lakeside #gearCase {
+    display: grid;
+  }
+  #equipment {
+    padding: 29px 11px 19px;
+  }
+  .caseControls button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .caseControls {
+    gap: 8px;
+  }
+}
+@media (max-width: 430px) {
+  .lakeside #hud nav {
+    gap: 5px;
+  }
+  .lakeside #themeButton:not([hidden]) span {
+    max-width: 29vw;
+  }
+}
+@media (max-height: 475px) {
+  #equipment {
+    padding: 14px;
+  }
+  #broomView {
+    height: 38vh;
+  }
+  #equipment p {
+    margin-bottom: 7px;
+  }
+}

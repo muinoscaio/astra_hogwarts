@@ -385,6 +385,7 @@ export function roomLife(name, kind, x, y, z, w, s, k, pot, shelf) {
         }
     }
 }
+import { secretAction } from './secret-library.js'
 export function studentLife(p, travel, toggle, notice, snd) {
   const journal = el('journal')
   const houseBar = el('houses'),
@@ -461,6 +462,8 @@ export function studentLife(p, travel, toggle, notice, snd) {
     if (room) travel(room)
   }
   function choose(here) {
+    const hidden = secretAction(p, toggle, notice, snd)
+    if (hidden) return hidden
     const gate = gateAction(p, toggle, notice, snd)
     if (gate) return gate
     const stair = onStair(p)

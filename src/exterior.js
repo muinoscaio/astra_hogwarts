@@ -1,7 +1,6 @@
 import { firmament } from './loch.js'
-import { crag, highlands, roofscape } from './highlands.js'
+import { highlands, roofscape } from './highlands.js'
 import { additions, clockExterior, archiveExterior } from './campus.js'
-import { distant } from './grove.js'
 import { peak, towerWindow, foundation, observatory } from './spires.js'
 import { garden } from './architecture.js'
 import {
@@ -43,34 +42,18 @@ function landscape() {
   firmament()
   group('cliffs')
   highlands()
-  const boulder = crag()
-  for (let i = 0; i < 430; i++) {
-    const a = rand() * PI * 2,
-      r = range(0.66, 1.14),
-      x = Math.cos(a) * 61 * r,
-      z = -11 + Math.sin(a) * 45 * r
-    const y = -3 - (r - 0.65) * 30,
-      width = range(4, 12),
-      height = range(15, 21)
-    const scaleZ = range(5, 13),
-      v = range(0.45, 1),
-      tilt = range(-0.22, 0.22)
-    if (z + scaleZ > 20 && x + width > 3) continue
-    add(boulder, rocky, x, Math.min(y - 15, -1.22 * height - 0.56), z, width, height, scaleZ, a, v, tilt)
-  }
+  // Preserve placement of the existing rooms when regenerating the shore.
+  for (let i = 0; i < 430 * 7; i++) rand()
   for (let i = 0; i < 215; i++) {
-    const x = range(-74, 74),
-      z = range(24, 38),
-      Y = -5 - (z - 24) * 1.12 + range(-3, 0.41),
-      h = range(2, 10)
-    if (Math.abs(x) < 9 || Math.abs(x) > 60) continue
-    if (x > 0) {
+    const x = range(-74, 74)
+    rand()
+    rand()
+    rand()
+    if (Math.abs(x) >= 9 && Math.abs(x) <= 60) {
       rand()
       rand()
       rand()
-      continue
     }
-    distant(x, Y - 2.1, z, h * 1.21, i)
   }
   group('castle')
 }
@@ -235,13 +218,12 @@ function skyline() {
     )
   }
   observatory(X, H, Z)
-  peak(X, 52, Z, 8.6, 16)
   for (let j of [-1, 1]) {
     lamp(X + j * 1.8, H + 0.12, Z + 5.9)
     blockAt(X + j * 1.8, Z + 5.9, 0.43, 0.43, H)
   }
-  tower(32, -16.6, 2.7, 53, 12, 0)
-  tower(44, -33.5, 2.45, 48, 11, 0)
+  tower(30.7, -16.7, 2.24, 48, 9.65, 0)
+  tower(44.2, -34.3, 2.15, 49, 12.2, 0)
   for (let j of [-1, 1]) {
     let x = X + j * 3.8
     for (let k = -1; k < 2; k++)
@@ -315,9 +297,21 @@ function skyline() {
 }
 function bridge() {
   group('bridge')
+  // Back the arch ribs with real masonry all the way to the deck, leaving
+  // the soffit open for flight between the piers.
+  const bay = new T.Shape()
+  bay.moveTo(-6, -0.69)
+  bay.lineTo(-6, -11)
+  for (let j = 0; j <= 36; j++) {
+    const a = j <= 18 ? j / 18 : (36 - j) / 18
+    bay.lineTo((j <= 18 ? -6 : 6) * (1 - a * a), -11 + 9.8 * a * (1.46 - 0.46 * a))
+  }
+  bay.lineTo(6, -0.69)
+  bay.closePath()
+  const infill = new T.ExtrudeGeometry(bay, { depth: 0.672, bevelEnabled: false })
+
   stop('Stone Bridge', 0, 0, 86, 0, 0.219, 'Outdoors')
   box(floor, 0, -0.46, 60, 9.6, 0.92, 76)
-  box(rocky, 0, -17.68, 99, 13.32, 33.64, 7.29)
   for (let s of both) {
     box(stone, 4.5 * s, 0.39, 60, 0.72, 0.87, 76)
     box(trim, 4.5 * s, 0.91, 60, 0.89, 0.19, 76)
@@ -332,6 +326,7 @@ function bridge() {
       lamp(x, 1.62, z, 1.28)
       pool(x * 0.92, 0, z, 6.4, 6.4)
       if (i < 6) {
+        add(infill, stone, x - 0.336, -0.003, z + 6, 1, 1, 1, PI / 2)
         arch(x, -34, z + 6, 12, 23, 9.8, PI / 2, 1.3, 1.3, stone)
         arch(x + s * 0.42, -34, z + 6, 10.9, 22.97, 9.13, PI / 2, 0.386, 0.75, trim)
         for (const h of [-1.36, -10.99]) box(trim, x, h, z, 2.03, 0.521, 3.93)

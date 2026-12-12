@@ -1,5 +1,6 @@
 // Physical links between the old castle, the two annexes and the upper floors.
 // A return value of undefined lets the adjacent zone handle a step.
+import { inHiddenWing, bySilverBook, hiddenFloor } from './secret-library.js'
 import { blockers, places } from './world.js'
 
 export const hallSteps = { x1: -16, x2: -11, z: -11.85 }
@@ -30,6 +31,8 @@ export const crossing = (x, z, y) => {
     return junction || pantry || gate || dining ? free() : null
   }
   if (inLibrary(x, z, y)) {
+    const secret = hiddenFloor(x, z, y, free)
+    if (secret !== undefined) return secret
     if (x <= -40.1 && x > -41.75 && Math.abs(z + 26) < 0.86) return 14
     if (x <= -41.75 && x >= -72 && Math.abs(z + 26) < 1.08) return 14
     if (x > -71.52 && x < -64.48 && z <= -26 && z > -29.38) return 14
@@ -61,6 +64,7 @@ export const crossing = (x, z, y) => {
 }
 export function customName({ x, z, y }) {
   if (atStairs(x, z, y)) return 'Marble Staircase'
+  if (y === 14 && (inHiddenWing(x, z) || bySilverBook(x, z))) return 'Secret Library Wing'
   if (inLibrary(x, z, y)) return z < -56 ? 'Restricted Section' : z < -30 ? 'Library' : 'Library Walkway'
   if (inSecret(x, z, y) && x > -26.8) return 'Room of Requirement'
   if (below(x, z, y)) return z < -9 ? 'Kitchens' : 'Kitchen Passage'

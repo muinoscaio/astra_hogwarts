@@ -1,7 +1,8 @@
 import { T, scene, sky, frames, PI } from './world.js'
-import { moon, night } from './night.js'
+import { day, moon, night } from './night.js'
 const time = { value: 0 }
 const lunar = { value: moon }
+const solar = { value: new T.Vector3(-0.8, 0.61, 0.53).normalize() }
 const randomMap = () => {
   let state = 68797
   const a = Uint8Array.from({ length: 256 * 256 }, () => {
@@ -17,11 +18,37 @@ const randomMap = () => {
 const noise = { value: randomMap() }
 const shared = `
 uniform sampler2D sky,noiseTex;
-uniform vec3 lunar;
-uniform float night,time;
+uniform vec3 lunar,solar;
+uniform float day,night,time;
 float texNoise(vec2 p){return texture2D(noiseTex,(p+.5)/256.).r;}
 float fbm(vec2 p){
  return texNoise(p)*.49+texNoise(p*2.15+7.)*.27+texNoise(p*4.42)*.145+texNoise(p*9.87)*.069+texNoise(p*21.)*.026;
+}
+// Re-light the equirectangular sky rather than inheriting the sunset at the
+// horizon of the source image. Only its cloud structure drives the highlights.
+vec3 daylight(vec3 d){
+ float h=clamp(d.y,0.,1.);
+ float sunDist=length(d-solar);
+ float az=atan(d.x,-d.z)/6.283185;
+ vec3 photo=texture2D(sky,vec2(az+.324+time*.000057,.55+asin(h)*.284)).rgb;
+ float clearRed=.077+.247*exp(-h*3.1);
+ float curls=smoothstep(.018,.392,photo.r-clearRed)*smoothstep(.155,.398,photo.g);
+ vec3 blue=mix(vec3(.052,.201,.548),vec3(.501,.738,.963),exp(-5.35*h));
+ blue+=vec3(.275,.219,.145)*exp(-sunDist*2.41);
+ // A projected cloud layer moves slowly over the mountains. Sampling the
+ // density again toward the sun gives cloud edges and shadowed undersides.
+ vec2 field=d.xz/(h+.167)*3.43+time*vec2(.008,.0016);
+ float depth=fbm(field)+.115*(photo.r-clearRed);
+ float sunward=fbm(field+solar.xz*.46);
+ float rim=clamp(.52+2.1*(depth-sunward),0.,1.);
+ float bank=smoothstep(.551,.707,depth)*(1.-smoothstep(.28,.91,h));
+ float cloud=1.-(1.-bank)*(1.-curls);
+ float light=clamp(.35*rim+.41*photo.g+.28*smoothstep(.47,.71,depth),0.,1.);
+ vec3 cotton=mix(vec3(.247,.335,.483),vec3(1.54,1.53,1.427),light);
+ cotton+=vec3(.36,.323,.278)*exp(-sunDist*2.3);
+ vec3 skyColor=mix(blue,cotton,cloud);
+ skyColor+=vec3(1.,.895,.67)*(.48*exp(-sunDist*5.)+2.3*exp(-sunDist*29.)+5.*(1.-smoothstep(.012,.016,sunDist)));
+ return mix(vec3(.499,.674,.816),skyColor,smoothstep(-.04,.145,h));
 }
 vec3 evening(vec3 d){
  float h=asin(clamp(d.y,-1.,1.));
@@ -147,13 +174,24 @@ void main(){
   vec3 ray=reflect(-V,N);
   float fresnel=.033+.827*pow(1.-facing,4.64);
   float crest=clamp(.49+.74*swell.z+.59*chop.z+.27*small.z,0.,1.);
-  vec3 source=mix(normalize(vec3(-.84,.18,-1.)),lunar,night);
+  vec3 source=mix(mix(normalize(vec3(-.84,.18,-1.)),lunar,night),solar,day);
   float tilt=dot(N,source);
   vec3 deep=mix(vec3(.011,.042,.056),vec3(.0034,.0112,.0202),night);
+  deep=mix(deep,vec3(.016,.112,.135),day);
   vec3 diffuse=deep*(.55+.31*gust+.57*crest+1.58*(tilt-source.y));
   vec3 horizon=mix(vec3(.179,.148,.114),vec3(.025,.051,.089),night);
   vec3 skyLight=mix(vec3(.089,.161,.251),vec3(.004,.012,.029),night);
+  horizon=mix(horizon,vec3(.261,.461,.594),day);
+  skyLight=mix(skyLight,vec3(.074,.263,.543),day);
   vec3 reflected=mix(horizon,skyLight,smoothstep(0.,.78,ray.y));
+  if(day>.5){
+    // One filtered sample for soft white cloud patches in the wave crests.
+    float skyHeight=clamp(ray.y,0.,1.);
+    vec2 sampleUV=vec2(atan(ray.x,-ray.z)/6.283185+.324+time*.000057,.55+asin(skyHeight)*.284);
+    float mass=texture2D(sky,sampleUV,2.).r;
+    reflected+=vec3(.311,.296,.248)*smoothstep(.31,.818,mass);
+    diffuse*=.92+.33*texNoise(uv*.019+wind*time*.006);
+  }
   // Occlusion beneath the arches and next to the quay anchors the surface.
   float bridge=(1.-smoothstep(3.,12.,abs(p.x)))*smoothstep(18.,36.,p.z)*(1.-smoothstep(89.,100.,p.z));
   float quay=(1.-smoothstep(9.,17.,abs(p.x-43.)))*(1.-smoothstep(40.,51.,p.z));
@@ -178,16 +216,17 @@ void main(){
   float halo=.069*exp(-dot(lobe,vec2(22.,5.)));
   float glint=.88*exp(-dot(lobe,vec2(695.,184.)));
   vec3 light=mix(vec3(1.,.605,.321),vec3(.567,.787,1.),night);
+  light=mix(light,vec3(1.17,1.092,.938),day);
   vec3 col=diffuse*(1.-fresnel)+reflected*fresnel;
   col+=light*(halo+glint)*visible*cover*cover*(.93-.65*blend);
-  col+=vec3(.294,.136,.041)*harbour(p.xz,ray)*(1.-blend);
+  col+=vec3(.294,.136,.041)*harbour(p.xz,ray)*(1.-blend)*(1.-.85*day);
   float optical=dist*lakeDensity;
   float fog=1.-exp(-optical*optical);
   gl_FragColor=vec4(mix(col,lakeHaze,fog),1.);
   #include <colorspace_fragment>
 }`
 export function firmament() {
-  const uniforms = { sky: { value: sky }, noiseTex: noise, night, time, lunar }
+  const uniforms = { sky: { value: sky }, noiseTex: noise, day, night, time, lunar, solar }
   const dome = new T.Mesh(
     new T.SphereGeometry(695, 48, 32),
     new T.ShaderMaterial({
@@ -202,7 +241,8 @@ export function firmament() {
     varying vec3 v;
     void main(){
       vec3 d=normalize(v);
-      gl_FragColor=vec4(night>.5?moonlight(d)*.79:evening(d),1.);
+      vec3 colour=day>.5?daylight(d):night>.5?moonlight(d)*.79:evening(d);
+      gl_FragColor=vec4(colour,1.);
       #include <colorspace_fragment>
     }`,
     }),
@@ -295,6 +335,7 @@ function capture(renderer, camera, slot, key) {
 }
 
 export function reflections(renderer, camera, key) {
+  key = day.value ? 'day' : key
   fogDensity.value = scene.fog.density
   hasMirror.value = 0
   const intro = camera.userData.lake

@@ -1,3 +1,4 @@
+import { equipmentCase } from './inspect.js'
 import { soundtrackPlayer } from './theme.js'
 import { flightsController } from './flight.js'
 import { groundsAction } from './grounds.js'
@@ -113,6 +114,8 @@ export function control(camera, renderer, snd) {
     atlas = el('atlas'),
     guide = el('guide'),
     journal = el('journal'),
+    equipment = el('equipment'),
+    midnight = el('midnight'),
     quiz = el('riddle'),
     keys = new Set()
   const p = { ...places.find((l) => l.name === 'Entrance Hall') },
@@ -135,7 +138,7 @@ export function control(camera, renderer, snd) {
         el('soar').click()
         return
       }
-      if (!e.target.closest('#hour,#sound,#themeButton,#screen')) lakeView(false)
+      if (!e.target.closest('#hour,#sound,#themeButton,#screen,#gearCase,#equipment')) lakeView(false)
     },
     true,
   )
@@ -151,7 +154,14 @@ export function control(camera, renderer, snd) {
     bob = 0,
     timeout,
     eye = p.y
-  const modal = () => flight.paused || atlas.open || guide.open || journal.open || quiz.open
+  const modal = () =>
+    flight.paused ||
+    atlas.open ||
+    guide.open ||
+    journal.open ||
+    quiz.open ||
+    midnight.open ||
+    equipment.open
   function notice(s) {
     el('notice').textContent = s
     el('notice').style.opacity = 1
@@ -191,9 +201,22 @@ export function control(camera, renderer, snd) {
     life.update(currentTime)
   }
   const flight = flightsController(p, camera, snd, clear, notice)
+  const inspect = equipmentCase(equipment, toggle)
+  el('equipmentButton').onclick = () => {
+    guide.close()
+    el('gearCase').click()
+  }
+  el('takeFlight').onclick = () => {
+    equipment.close()
+    if (!flight.flying) el('soar').click()
+  }
+  el('gearCase').onclick = () => {
+    el('takeFlight').textContent = flight.flying ? 'Resume flight' : 'Take flight'
+    inspect()
+  }
   const map = setupMap(p, travel)
   const life = studentLife(p, travel, toggle, notice, snd)
-  for (let d of [atlas, guide, journal, quiz]) {
+  for (let d of [atlas, guide, journal, quiz, midnight, equipment]) {
     d.querySelector('.close').onclick = () => d.close()
     d.onclick = (e) => {
       if (e.target === d) {
@@ -227,6 +250,20 @@ export function control(camera, renderer, snd) {
   }
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+    if (e.code === 'KeyI' && !flight.game && (equipment.open || !modal() || guide.open)) {
+      guide.close()
+      el('takeFlight').textContent = flight.flying ? 'Resume flight' : 'Take flight'
+      inspect()
+      return
+    }
+    if (equipment.open) return
+    if (midnight.open) {
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+        e.preventDefault()
+        el(e.code === 'ArrowLeft' ? 'older' : 'newer').click()
+      }
+      return
+    }
     if (quiz.open) return
     let k = e.code
     if (k === 'KeyN' && !quiz.open) {

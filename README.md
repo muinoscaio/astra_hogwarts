@@ -2,21 +2,31 @@
 
 [Play in your browser](https://muinoscaio.github.io/astra_hogwarts/) · [Explore the castle](CASTLE.md) · [Learn to fly](FLIGHT.md)
 
-[![The moonlit castle seen across the lake](docs/lake.jpg)](https://muinoscaio.github.io/astra_hogwarts/)
+[![The castle in daylight across the lake](docs/lake.jpg)](https://muinoscaio.github.io/astra_hogwarts/)
 
-Arrive by the lake after dark. Click to enter the Entrance Hall, then walk straight into the Great Hall for breakfast or turn left to catch a moving staircase. If you’d rather see the towers from above, press **T**.
+Arrive by Black Lake in daylight. Press **N** to cycle through dusk, moonlight and daylight. Click to enter the Entrance Hall, then walk straight into the Great Hall for breakfast or turn left to catch a moving staircase. If you’d rather see the towers from above, press **T**.
 
-Astra Hogwarts is an unofficial, single-player fan project built with Three.js. The map connects 79 destinations across the castle and grounds. Pick a house and follow nine activities in the student journal, explore at your own pace, or play a three-a-side Quidditch match.
+Astra Hogwarts is an unofficial, single-player fan project built with Three.js. The map connects 80 destinations across the castle and grounds. Pick a house and follow nine activities in the student journal, explore at your own pace, or play a three-a-side Quidditch match.
 
 The smaller east arch in the Viaduct Courtyard leads to the boathouse. Descend the 176 steps and walk through the boat shed to the piers, or open **M → Ground Floor → Boathouse**. The Wooden Bridge by the Clock Tower leads west to the Stone Circle.
 
+## The secret library wing
+
+Books flutter between the shelves on the fourth floor. Follow them past the velvet cords into the Restricted Section. Search the west aisle for a silver spine and press **E** to pull it. A hidden bookcase swings open. Walk through and read the Midnight Atlas on the central lectern. The passage stays open for your return.
+
+| The Library | Behind the bookcase |
+| --- | --- |
+| ![Open books flying along the centre aisle](docs/library.jpg) | ![The hidden reading room with a golden orrery](docs/secret-wing.jpg) |
+
 ## Free flight
 
-Press **T** to start over the bridge, **Space** to climb and **C** to dive. Try a pass between the viaduct piers, then climb past the spires. The free-flight controls have no fixed altitude ceiling. Press **R** over a clear walking surface to land.
+Inspect the **Nimbus 2000** with **I** or the broom icon. Drag to turn it, scroll to zoom and fold out the footrests. Select **Take flight** to leave the case and fly.
 
-| Under the viaduct | Above the towers |
+Press **T** to start above the entrance, **Space** to climb and **C** to dive. Try a pass between the viaduct piers, then climb past the spires. The free-flight controls have no fixed altitude ceiling. Press **R** over a clear walking surface to land.
+
+| The Nimbus 2000 | The new skyline |
 | --- | --- |
-| ![A clear route through a stone arch](docs/viaduct.jpg) | ![Looking down on the castle from 125 metres](docs/above.jpg) |
+| ![The polished handle and brass footrests](docs/nimbus.jpg) | ![The clock and the bell towers in daylight](docs/skyline.jpg) |
 | **North elevation** | **Quidditch pitch** |
 | ![Windows overlooking the lake](docs/north.jpg) | ![The house stands and goal hoops](docs/pitch.jpg) |
 
@@ -37,8 +47,9 @@ Press **T** to start over the bridge, **Space** to climb and **C** to dive. Try 
 | Open the map and travel | **M**, then select a name or number |
 | Choose a house or jump to a lesson | **J** |
 | Return from a dormitory to its common room | **X** |
-| Switch between moonlight and dusk | **N** |
+| Cycle daylight, dusk and moonlight | **N** |
 | Revisit the lake view while on foot | **L** |
+| Inspect the Nimbus 2000 | **I** |
 | Mount or land your broom | **R** |
 | Start flying above the viaduct | **T** |
 | Start or pause a match | **Q** |
@@ -73,7 +84,7 @@ Run `node match-test.mjs` for the match simulation and `node flight-test.mjs` fo
 
 | Command | Coverage |
 | --- | --- |
-| `npm test` | Real-mesh flight routes and landings, walking, stairs, bridge foundations, map and journal |
+| `npm test` | Flight routes and landings, room intersections, the library passage, equipment, stairs, map and journal |
 | `npm run smoke` | Desktop and touch controls |
 | `npm run test:game` | Takeoff, a complete match and landing |
 | `node dorm-check.mjs` | Dormitory exits in all four houses |

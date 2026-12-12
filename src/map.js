@@ -1,3 +1,4 @@
+import { flightRegion } from './airspace.js'
 import { stairNodes, onLakeside, pierXs } from './lake-route.js'
 import { arrival, tower } from './towers.js'
 import { grand, CX, CZ, flights, levelOf } from './grand.js'
@@ -9,7 +10,32 @@ const area = el('area'),
   map = el('map'),
   mini = el('mini'),
   dial = el('bearing').getContext('2d')
+function indoorFlight(p) {
+  if (!p.air) return null
+  const region = flightRegion(p.x, p.y, p.z)
+  if (region === 'outside') return null
+  const y =
+    region === 'cellar'
+      ? -7
+      : region === 'library'
+        ? 14
+        : region === 'secret'
+          ? 24.5
+          : region === 'tower'
+            ? p.y >= 31.1
+              ? 31.5
+              : 24.5
+            : region === 'wing'
+              ? p.y >= 6.5
+                ? 7
+                : 0
+              : region === 'stairs'
+                ? p.y
+                : 0
+  return { ...p, y, air: false }
+}
 function getFloor(p) {
+  p = indoorFlight(p) ?? p
   if (onLakeside(p.x, p.z, p.y)) return 0
   if (p.z >= 98) return 101
   if (
@@ -42,7 +68,7 @@ const views = {
   '-7': [6.9, 0, -14],
   0: [3.94, -10, 14],
   7: [6.9, 0, 5],
-  14: [11.21, -54, -43],
+  14: [9.22, -54, -44],
   99: [22, -29, -26],
   88: [13.9, -38, -38],
   44: [24, 37, -26],
@@ -60,6 +86,7 @@ const labelPositions = {
   'Herbology Greenhouse': [69, -19],
   'Transfiguration Courtyard': [69, 5],
   Kitchens: [0, -33],
+  'Secret Library Wing': [-82.5, -63.8],
   'Restricted Section': [-68, -64],
   Library: [-68, -43],
   'Library Walkway': [-52, -26],
@@ -142,6 +169,9 @@ function plan(ctx, y) {
     rect(-72, -30, 8, 4.2)
     rect(-77, -56, 18, 26)
     rect(-75, -72, 14, 16, '#c8a876')
+    rect(-90, -71.8, 15, 16, '#af9271')
+    for (let j of [-1, 1]) rect(-89.5, -64.34 + j * 6.77, 13.87, 0.92, '#734530')
+    rect(-76, -65.32, 2.68, 3.128)
     for (let a of [-1, 1]) {
       for (let i = 0; i < 6; i++) rect(-68 + a * 7.8 - 0.55, -55 + 4.1 * i, 1.1, 3.61, '#875738')
       for (let i = 0; i < 3; i++) {
@@ -387,7 +417,7 @@ export function setupMap(p, travel) {
     el('routeNote').textContent =
       {
         0: 'The east arch of the Viaduct Courtyard leads down to the Boathouse.',
-        14: 'Take the west passage. The Restricted Section is at the back of the Library.',
+        14: 'Look for a silver book on the west wall of the Restricted Section.',
         88: 'Walk past the seventh-floor tapestry three times to reveal the Room of Requirement.',
         99: 'The upper landings connect the fourth floor to the towers.',
         101: 'Cross the Stone Bridge to reach the gardens.',
@@ -433,18 +463,25 @@ export function setupMap(p, travel) {
     last = key
     currentY = p.y
     compass(p.yaw)
+    const interior = indoorFlight(p)
     const m = p.air
       ? {
-          name:
-            p.z >= 98
-              ? 'Grounds'
-              : p.x < -61 && p.z < 31 && p.z > -8
-                ? 'Wooden Bridge'
-                : p.y<0&&p.z>24&&p.z<98&&Math.abs(p.x)<11?'Under the Viaduct': p.z > 27 && p.x > 7 && p.x < 59 && p.z < 80
-                  ? 'Boathouse'
-                  : p.z > 27
-                    ? 'Viaduct'
-                    : 'Hogwarts Castle',
+          ...(interior
+            ? { name: locate(interior)?.name || 'Hogwarts Castle' }
+            : {
+                name:
+                  p.z >= 98
+                    ? 'Grounds'
+                    : p.x < -61 && p.z < 31 && p.z > -8
+                      ? 'Wooden Bridge'
+                      : p.y < 0 && p.z > 24 && p.z < 98 && Math.abs(p.x) < 11
+                        ? 'Under the Viaduct'
+                        : p.z > 27 && p.x > 7 && p.x < 59 && p.z < 80
+                          ? 'Boathouse'
+                          : p.z > 27
+                            ? 'Viaduct'
+                            : 'Hogwarts Castle',
+              }),
           type: 'Free Flight',
         }
       : locate(p)
@@ -462,17 +499,18 @@ export function setupMap(p, travel) {
     c.drawImage(disc, 0, 0)
     c.save()
     c.translate(170, 170)
-    const s = p.air
-      ? 1.16
-      : onLakeside(p.x, p.z, p.y)
-        ? 5.35
-        : grand(p.x, p.z)
-          ? 8
-          : p.z > 24
-            ? 1.84
-            : p.y > 30
-              ? 14
-              : 6.15
+    const s =
+      p.air && !interior
+        ? 1.16
+        : onLakeside(p.x, p.z, p.y)
+          ? 5.35
+          : grand(p.x, p.z)
+            ? 8
+            : p.z > 24
+              ? 1.84
+              : p.y > 30
+                ? 14
+                : 6.15
     c.scale(s, s)
     c.translate(-p.x, -p.z)
     plan(c, getFloor(p))

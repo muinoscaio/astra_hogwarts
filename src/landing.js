@@ -25,9 +25,8 @@ import {
   glow,
 } from './world.js'
 import { door, windowAt, rose, plaque } from './art.js'
-import { crag } from './highlands.js'
 import { brass, walnut, tube, lathe } from './craft.js'
-import { night } from './night.js'
+import { day, night } from './night.js'
 const sides = [-1, 1]
 function skiff(x, z, heading, size, waterline = -31.99) {
   const a = Math.cos(heading) * size,
@@ -93,10 +92,10 @@ function harbourFog() {
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
-    uniforms: { night, time: { value: 0 } },
+    uniforms: { day, night, time: { value: 0 } },
     vertexShader: `varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `varying vec3 p;uniform float night,time;
+    fragmentShader: `varying vec3 p;uniform float day,night,time;
   float hash(vec2 v){vec3 k=fract(vec3(v.xyx)*vec3(.1031,.1187,.1351));k+=dot(k,k.yzx+33.33);return fract((k.x+k.y)*k.z);}
   float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
     return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
@@ -106,7 +105,7 @@ function harbourFog() {
     float mask=smoothstep(2.,23.,distance(p,cameraPosition))*(1.-smoothstep(66.,139.,length(p.xz-vec2(0.,62.))));
     float viewAngle=abs(normalize(p-cameraPosition).y);
     float shed=max(abs(p.x-43.)-11.8,abs(p.z-37.63)-5.2);
-    float alpha=smoothstep(0.,1.6,shed)*smoothstep(.236,.811,layer)*mask*(1.-smoothstep(.062,.30,viewAngle));
+    float alpha=(1.-.84*day)*smoothstep(0.,1.6,shed)*smoothstep(.236,.811,layer)*mask*(1.-smoothstep(.062,.30,viewAngle));
     alpha*=1.-smoothstep(8.,27.,cameraPosition.y+32.);
     gl_FragColor=vec4(mix(vec3(.7,.525,.415),vec3(.131,.221,.335),night),alpha*.39);
     #include <colorspace_fragment>
@@ -132,14 +131,6 @@ export function ferryLanding() {
   const X = 43,
     Z = 42.2,
     base = -32
-  const boulder = crag()
-  for (let i = 0; i < 50; i++) {
-    const x = i * 3.56 - 84,
-      z = 26.8 + Math.cos(i * 1.49) * 2.07,
-      h = 7.5 + 4.93 * Math.sin(i * 2.03)
-    if (Math.abs(x) < 6 || x > 4) continue
-    add(boulder, rocky, x, base + h * 0.17, z, 5.368, 12.8 + h, 8.26, i, 0.71 + 0.244 * Math.cos(i * 2))
-  }
   // The recesses in the lower stone storey shelter the boats.
   box(rocky, X, -28.419, 29.42, 23.89, 14.45, 7.33)
   box(stone, X, -33.713, Z - 4.22, 23.24, 4.68, 10.71)

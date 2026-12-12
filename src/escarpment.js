@@ -44,7 +44,7 @@ function elevation(x, z) {
 
 // Sample the rock on all three axes. A per-vertex choice of projection causes
 // long triangular texture smears at every change from a bench to a cliff.
-function bedrock() {
+export function bedrock() {
   const mat = rocky.clone()
   mat.color.set(0xe0dcdf)
   mat.specular.set(0x111315)

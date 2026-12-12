@@ -4,6 +4,8 @@
 
 Click the lake view to enter the Entrance Hall. The Great Hall is straight ahead. The Marble Staircase is on your left. Press **M** at any time on foot to see the floor plan or jump to a destination.
 
+The game starts in daylight. Use **N** or the sky icon to switch to dusk, moonlight and back to daylight.
+
 ## Find your bearings
 
 **Boathouse Steps.** Stand in the Viaduct Courtyard facing the stone bridge. Take the smaller arch on your left, under the Boathouse sign. Six flights wind down the hillside to a boardwalk. Enter any of the five arches to see the boats in their cradles. On the boardwalk, take either wooden pier out over the lake. Retrace your steps to return. Press **M → Ground Floor** to travel to either end.
@@ -19,6 +21,8 @@ The [Hogwarts 4D study of the boathouse stairs](https://hogwarts4d.home.blog/202
 Look for a portrait with a plaque between the stained-glass windows. On the first six landings, these shortcuts lead in order to Potions, the Great Hall, the Hospital Wing, Charms, the Study Room and the Library. Other [portraits](assets/art/CREDITOS.md) and ghosts offer directions when you approach.
 
 **The fourth floor.** Take the west arch on the sixth landing, cross the walkway and turn right into the [Library](https://www.hp-lexicon.org/place/hogwarts-school-of-witchcraft-and-wizardry/hogwarts-fourth-floor/library/). At the far end, pass beneath the rose window to reach the [Restricted Section](https://www.harrypotter.com/fact-file/locations/the-restricted-section).
+
+**Secret Library Wing.** Enter the Restricted Section and turn west between the stacks. The book with the silver diamond is a latch. Pull it with **E**, wait for the case to swing away and follow the books inside. You can also choose **M → Fourth Floor → Secret Library Wing** to start at the latch. Press **E** at the pedestal to read the Midnight Atlas, then use the arrows or the page buttons. Close the book with **Esc** and return through the same passage. The hidden study and its three illustrated entries are original additions for this tour.
 
 **The seventh floor.** On the way to Gryffindor, walk past the tapestry three times, from one end to the other. The [Room of Requirement](https://www.harrypotter.com/fact-file/locations/the-room-of-requirement) opens across the corridor. For a shortcut, press **E** near the opposite wall. Inside, ask for a place to study and watch the bookshelves appear.
 

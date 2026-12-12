@@ -1,6 +1,9 @@
 import { T, scene, glows } from './world.js'
 
-export const night = { value: 1 }
+export const day = { value: 1 }
+export const night = { value: 0 }
+export const sunlight = new T.Vector3(-0.8, 0.61, 0.53).normalize()
+export const lightPhase = () => (day.value ? 'day' : night.value ? 'night' : 'dusk')
 export const moon = new T.Vector3(-0.879, 0.738, -0.478).normalize()
 const panes = []
 export function paneLight(x, y, z, w, h, rot) {
@@ -8,16 +11,24 @@ export function paneLight(x, y, z, w, h, rot) {
 }
 export function timeControl() {
   const button = document.getElementById('hour')
-  const paint = () => {
-    const on = night.value === 1
-    button.setAttribute('aria-pressed', String(on))
-    button.setAttribute('aria-label', on ? 'Switch to dusk' : 'Switch to moonlight')
+  const modes = [
+    ['day', 'Daylight', '#sun'],
+    ['dusk', 'Dusk', '#sunset'],
+    ['night', 'Moonlight', '#moon'],
+  ]
+  let index = 0
+  function paint() {
+    const [id, title, icon] = modes[index]
+    day.value = Number(id === 'day')
+    night.value = Number(id === 'night')
+    document.body.dataset.light = id
+    document.body.classList.toggle('moonlight', id === 'night')
+    button.setAttribute('aria-label', title + ' · Switch to ' + modes[(index + 1) % 3][1].toLowerCase())
     button.title = button.getAttribute('aria-label') + ' (N)'
-    button.querySelector('use').setAttribute('href', on ? '#moon' : '#sun')
-    document.body.classList.toggle('moonlight', on)
+    button.querySelector('use').setAttribute('href', icon)
   }
   button.onclick = () => {
-    night.value = 1 - night.value
+    index = (index + 1) % 3
     paint()
   }
   paint()
@@ -107,7 +118,17 @@ export function lightVolume() {
   })
 }
 export function illumination(sun, ambient, warm, inside, indoors, cellar) {
-  if (night.value) {
+  if (day.value) {
+    const enclosed = inside || indoors
+    sun.color.set(0xfff0d6)
+    sun.intensity = enclosed ? 0 : 2.92
+    ambient.color.set(enclosed ? 0xe1ecff : 0xd1e8ff)
+    ambient.groundColor.set(enclosed ? 0xd7bea3 : 0xd9cbac)
+    ambient.intensity = enclosed ? (cellar ? 1.32 : 1.52) : 1.87
+    warm.color.set(0xffe0b4)
+    warm.intensity *= cellar ? 0.221 : 0.102
+    scene.fog.color.set(enclosed ? 0xb7b0a5 : 0xb8d6e6)
+  } else if (night.value) {
     sun.color.set(0xb2d4ff)
     sun.intensity = inside || indoors ? 0 : 1.52
     ambient.color.set(0x95bcf6)

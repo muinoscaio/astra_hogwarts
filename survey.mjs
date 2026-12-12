@@ -59,8 +59,43 @@ try {
   await p.waitForFunction(() => window.visit !== undefined && !!window.draw, null, { timeout: 90000 })
   const cases = {
     lake: { lake: true },
+    latch: 'Secret Library Wing',
+    grimoire: { x: -80.59, y: 14, z: -63.8, yaw: Math.PI / 2, pitch: -0.142 },
+    secretDoor: { x: -71.97, y: 14, z: -63.8, yaw: Math.PI / 2, pitch: 0.15 },
+    insideWing: { x: -76.51, y: 14, z: -63.8, yaw: Math.PI / 2, pitch: 0.301 },
+    dais: { x: -80.58, y: 14, z: -63.8, yaw: Math.PI / 2, pitch: -0.142 },
+    studyWest: { x: -68, y: 14, z: -63.8, yaw: Math.PI / 2, pitch: 0.17 },
+    stack: { x: -72.351, y: 14, z: -44.75, yaw: -0.725, pitch: 0.29 },
+    moon: { lake: true, night: true },
+    astro: { sky: true, x: 52, y: 58.31, z: 18, yaw: 0.33, pitch: 0.1 },
+    castleWide: { sky: true, x: 18, y: 8.1, z: 148, yaw: 0.084, pitch: 0.175 },
+    front: { sky: true, x: 42, y: 5, z: 101, yaw: 0.346, pitch: 0.197 },
+    castleEast: { sky: true, x: 134, y: 19, z: 67, yaw: 1.009, pitch: 0.112 },
+    student: { sky: true, x: -44, y: 27, z: 105, yaw: -0.376, pitch: 0.032 },
+    archive: { sky: true, x: -47.48, y: -5.71, z: 19.32, yaw: 3.006, pitch: -0.249 },
+    archiveFoot: { x: -47.48, y: -7, z: 19.32, yaw: 3.006, pitch: -0.105 },
+    shelves: { x: -47.67, y: -7, z: 14, yaw: Math.PI, pitch: 0.081 },
+    sw: { sky: true, x: -83, y: 18, z: 126, yaw: -0.536, pitch: 0.016 },
+    fromSouth: { sky: true, x: -6, y: 12, z: 141, yaw: -0.04, pitch: 0.12 },
+    wide: { sky: true, x: 44, y: 30, z: 124, yaw: 0.31, pitch: -0.145 },
+    nadir: { sky: true, x: -3, y: 138, z: 10, yaw: 0, pitch: -1.43 },
+    archway: { x: 9.25, y: 0, z: 19.6, yaw: Math.PI, pitch: 0.15 },
+    planNew: { sky: true, x: 57, y: 64, z: 103, yaw: 0.53, pitch: -0.48, dusk: true },
     dusk: { lake: true, dusk: true },
+    broomCase: { inspect: true, lake: true },
+    sideSky: { sky: true, x: 19, y: 15, z: 110, yaw: 0.09, pitch: 0.083 },
+    forestNight: { night: true, sky: true, x: 2, y: 40, z: 174, yaw: 3.136, pitch: -0.396 },
+    bankNight: { sky: true, x: -9, y: 25, z: 79, yaw: -2.345, pitch: -0.345, night: true },
     vista: { sky: true },
+    treeland: { sky: true, x: 2, y: 40, z: 174, yaw: 3.136, pitch: -0.396 },
+    southBank: { sky: true, x: -9, y: 25, z: 79, yaw: -2.345, pitch: -0.345 },
+    westShore: { sky: true, x: -32, y: 6.5, z: 60, yaw: 0.028, pitch: -0.202 },
+    ridge: { sky: true, x: -77, y: 4, z: 80, yaw: -0.343, pitch: -0.03 },
+    rearDay: { sky: true, x: 18, y: 73, z: -126, yaw: -2.993, pitch: -0.432 },
+    abbey: { sky: true, x: 56, y: 17, z: 119, yaw: 0.332, pitch: 0.11 },
+    lakeWide: { sky: true, x: 57, y: 4, z: 87, yaw: 0.514, pitch: 0.195 },
+    towers: { sky: true, x: 111, y: 52, z: 71, yaw: 0.764, pitch: -0.214 },
+    eastWide: { sky: true, x: 124, y: 37, z: 99, yaw: 0.76, pitch: -0.165 },
     under: { sky: true, x: 8.7, y: -19.12, z: 65.99, yaw: 1.57, pitch: 0.26 },
     oak: { sky: true, x: -77.49, y: -16.32, z: 18.1, yaw: -0.12, pitch: 0.396 },
     surface: { sky: true, x: 34.92, y: -31.85, z: 74, yaw: 0.494, pitch: 0.169 },
@@ -146,23 +181,27 @@ try {
   for (let id of process.argv.slice(2)) {
     if (!cases[id]) throw new Error('Unknown view ' + id)
     await p.evaluate((n) => {
-      if (document.body.classList.contains('moonlight') === Boolean(n.dusk))
+      const phase = n.dusk ? 'dusk' : n.night ? 'night' : 'day'
+      for (let i = 0; i < 3 && document.body.dataset.light !== phase; i++)
         document.getElementById('hour').click()
       if (n.lake && !document.body.classList.contains('lakeside')) {
         window.visit('Entrance Hall')
         window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL' }))
       }
+      if (document.getElementById('equipment').open) document.getElementById('equipment').close()
+      if (n.inspect) document.getElementById('gearCase').click()
       if (n?.sky) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }))
       else if (!n.lake) window.visit(n)
       if (n.sky && n.x !== undefined) window.place(n)
       document.body.classList.add('moving')
-      if (n.z === -42.62) {
+      if (n.z === -42.62 || n.x === -71.97) {
         document.getElementById('portal').click()
         window.finishTurn()
       }
+      if (n.x === -80.59) document.getElementById('portal').click()
       window.draw()
     }, cases[id])
-    await p.screenshot({ path: '/tmp/' + id + '10.jpg', quality: 93, timeout: 120000 })
+    await p.screenshot({ path: '/tmp/' + id + '12.jpg', quality: 93, timeout: 120000 })
     console.log(id)
   }
 } finally {

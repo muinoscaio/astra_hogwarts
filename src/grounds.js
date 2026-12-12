@@ -1,5 +1,5 @@
 import { canopy, pavilion, pennants } from './canopies.js'
-import { headland } from './headland.js'
+import { headland, altitude } from './headland.js'
 import grassURL from '../assets/decor/lawn.jpg'
 import { texture } from './world.js'
 import { fire } from './lounges.js'
@@ -51,7 +51,7 @@ import {
   column,
 } from './craft.js'
 import { windowAt, plaque, arch } from './art.js'
-import { tree, distant } from './grove.js'
+import { tree, distant, forestTree } from './grove.js'
 const lawnTexture = texture(grassURL)
 function grass(tint, unit) {
   const mat = new T.MeshLambertMaterial({
@@ -76,13 +76,10 @@ const stadium = (x, z) => Math.hypot((x - X) / 36, (z - Z) / 60)
 const oRadius = (x, z) => Math.hypot(x - TX, z - TZ)
 const groundBlocks = [],
   trees = []
-function altitude(x, z) {
-  const k = T.MathUtils.smoothstep(Math.max(0, -x - 71, z - 238, x - 124), 0, 42)
-  return k * (7 + 3 * Math.sin(x * 0.144 + z * 0.063) + 2 * Math.cos(z * 0.188))
-}
 export function groundsWalk(x, z, y) {
   if (z < 98) return Math.abs(x) < 3.7 ? 0 : null
   if (x < -99 || x > 141 || z > 254 || (z < 99.2 && Math.abs(x) > 3.67)) return null
+  if (altitude(x, z) < -0.06) return null
   const R = oRadius(x, z)
   if (y >= 16 && R < 5.4) {
     if (R > 4.53) return null
@@ -694,17 +691,13 @@ function groundsGarden() {
 }
 function land() {
   group('landscape')
-  let g = new T.PlaneGeometry(1, 1, 144, 95),
-    p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i) * 338 + 14,
-      z = 98 + (p.getY(i) + 0.5) * 213
-    p.setXYZ(i, x, altitude(x, z) - 0.03, z)
-  }
-  g.computeVertexNormals()
-  add(g, grass(0xd1ddac, 6.6), 0, 0, 0)
-  headland(altitude, lawnTexture)
+  headland(lawnTexture)
 
+  // Spring the last arch into a short masonry abutment, below the road and
+  // set back between the existing piers. The hillside covers its foot.
+  box(stone, 0, -8.61, 97.57, 8.68, 15.56, 2.42)
+  for (let y of [-1.3, -3.4, -7.25]) box(trim, 0, y, 96.38, 8.29, 0.271, 0.41)
+  arch(0, -8, 96.27, 6.24, 3.89, 2.51, 0, 0.41, 0.46, trim)
   strip(
     [
       [0, 98],
@@ -753,6 +746,11 @@ function land() {
     if ((z < 196 && x > -78) || Math.hypot(x + 56, z - 206) < 9) continue
     const y = altitude(x, z),
       h = range(5.5, 13.6)
+    if (y < -0.1) {
+      // Keep the deterministic prop stream even on a submerged slope.
+      for (let i = 0; i < 246; i++) rand()
+      continue
+    }
     trees.push([x, z, 0.538])
     tree(x, y, z, h, j % 5 === 0 ? 1 : j % 2 === 0 ? 2 : 0, false)
   }
@@ -760,8 +758,51 @@ function land() {
     let x = range(-135, 154),
       z = range(105, 284)
     if (z < 244 && x > -98 && x < 135 && !(z > 208 && x < 19)) continue
-    let H = range(8, 29)
-    distant(x, altitude(x, z), z, H, j)
+    const H = range(7.4, 20.5)
+    const y = altitude(x, z)
+    if (y < -0.1 || j % 3 === 0) {
+      rand()
+      rand()
+      rand()
+      continue
+    }
+    distant(x, y, z, H, j)
+    if (x >= -99 && x <= 141 && z <= 254) trees.push([x, z, H * 0.022 + 0.24])
+  }
+  // Scrub and young pines on the lake side of the pitch break up the exposed
+  // cliff. All roots sample the same surface used for foot and flight contact.
+  for (let i = 0; i < 331; i++) {
+    const x = 18.8 + 119 * (0.5 + 0.5 * Math.sin(i * 3.36)),
+      z = 80.22 + 46 * (0.5 + 0.5 * Math.cos(i * 7.233))
+    const y = altitude(x, z)
+    if (
+      y >= -0.34 ||
+      y < -23.9 ||
+      Math.hypot(x - 52, z - 91) < 10 ||
+      Math.abs(altitude(x + 1, z) - altitude(x - 1, z)) > 2.12 ||
+      Math.abs(altitude(x, z + 1) - altitude(x, z - 1)) > 3.12
+    )
+      continue
+    forestTree(
+      x,
+      y - 0.36,
+      z,
+      3.1 + 2.11 * (1 + Math.sin(11.1 * i)),
+      413885 + i * 21987,
+      i % 4 === 1 ? 0 : 2,
+    )
+  }
+  // Small, uneven stands follow the high ground where the stadium meadow
+  // drops away. Keep the paths, views through the hoops and bridge clear.
+  for (let i = 0; i < 151; i++) {
+    const x = 13 + 120 * Math.sin(2.391 * i),
+      z = 127 - 18 * Math.cos(i * 1.388)
+    if (Math.abs(x) < 34 || Math.abs(x + 28) < 10 || stadium(x, z) < 1.237 || z > 139) continue
+    const y = altitude(x, z)
+    if (y < 0.5 || Math.abs(altitude(x + 1, z) - y) > 0.748) continue
+    const height = 3.4 + 6.3 * (0.5 + 0.5 * Math.cos(7.33 * i))
+    forestTree(x, y, z, height, 475000 + i * 24599, i % 7 ? 2 : 0)
+    trees.push([x, z, height * 0.022 + 0.24])
   }
 }
 export function grounds() {

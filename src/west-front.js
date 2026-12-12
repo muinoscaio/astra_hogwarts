@@ -129,6 +129,14 @@ function southGallery() {
   }
 }
 
+// Flatten the concealed side of the bay inside the wall, clear of both rooms.
+function wallDrum(mat, x, y, z, r, h, top, segments, shade) {
+  const g = new T.CylinderGeometry(top, r, h, segments)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) p.setX(i, Math.min(-54.012 - x, p.getX(i)))
+  g.computeVertexNormals()
+  add(g, mat, x, y, z, 1, 1, 1, 0, shade)
+}
 function oriel() {
   // A corbelled drum carries the existing north turret. Its narrow foot is
   // centred in the wall above the archivolt, leaving the door at z=-6 open.
@@ -136,11 +144,11 @@ function oriel() {
   const pos = support.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const t = 0.5 + pos.getY(i) / 3.241
-    pos.setX(i, pos.getX(i) - 2.78 * t)
+    pos.setX(i, Math.min(0.208, pos.getX(i) - 2.78 * t))
   }
   support.computeVertexNormals()
   add(support, stone, -54.22, 7.16, -6, 1, 1, 1, 0, 1.68)
-  cyl(wall, -57, 11.89, -6, 3.965, 6.34, 4, 32, 1.38)
+  wallDrum(wall, -57, 11.89, -6, 3.965, 6.34, 4, 32, 1.38)
   for (const [y, r, h] of [
     [5.61, 1.35, 0.193],
     [7.959, 3.472, 0.235],
@@ -151,7 +159,7 @@ function oriel() {
     [14.828, 4.161, 0.308],
   ]) {
     const t = T.MathUtils.clamp((y - 5.54) / 3.24, 0, 1)
-    cyl(trim, -54.22 - 2.78 * t, y, -6, r, h, r + 0.125, 32, 1.41)
+    wallDrum(trim, -54.22 - 2.78 * t, y, -6, r, h, r + 0.125, 32, 1.41)
   }
   for (let i = -3; i <= 3; i++) {
     const angle = west + (i * PI) / 8,

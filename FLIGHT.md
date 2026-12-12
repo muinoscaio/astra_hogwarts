@@ -2,6 +2,10 @@
 
 [Play Astra Hogwarts](https://muinoscaio.github.io/astra_hogwarts/) · [Controls](README.md#controls) · [Castle guide](CASTLE.md)
 
+## Your Nimbus 2000
+
+Press **I** or select the broom icon for a closer look. Drag to rotate the broom, use the wheel to zoom and select **Fold footrests** to try the hinges. **Reset view** returns to a side view. Inspecting your broom during free flight pauses your movement until you close the case.
+
 ## First flight
 
 Press **T** to start above the viaduct facing the castle. Aim with the mouse and hold **W** to fly toward the towers. Turn back over the bridge to find the pitch beyond the gardens.

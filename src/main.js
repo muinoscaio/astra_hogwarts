@@ -1,10 +1,23 @@
+import { flyingBooks } from './folios.js'
+import { westBank } from './west-bank.js'
+import { eastRange } from './east-range.js'
+import { bellCourt } from './bells.js'
 import { flightRegion, flightShows } from './airspace.js'
 import { westFront } from './west-front.js'
 import { lakeElevation } from './stonework.js'
 import { escarpment } from './escarpment.js'
 import { shore } from './shore.js'
 import { ferryLanding } from './landing.js'
-import { night, illumination, lightVolume, moon, timeControl } from './night.js'
+import {
+  day,
+  night,
+  sunlight,
+  lightPhase,
+  illumination,
+  lightVolume,
+  moon,
+  timeControl,
+} from './night.js'
 import { reflections } from './loch.js'
 import { buildClearance } from './clearance.js'
 import { campusReady } from './campus.js'
@@ -101,9 +114,13 @@ async function run() {
   ferryLanding()
   shore()
   roost()
+  flyingBooks()
   escarpment()
   westFront()
   lakeElevation()
+  eastRange()
+  westBank()
+  bellCourt()
   await stage(77, 'Connecting the staircases')
   buildClearance(batches)
   finishLights()
@@ -136,11 +153,12 @@ async function run() {
       camera.far = far
       camera.updateProjectionMatrix()
     }
+    camera.userData.daylight = Boolean(day.value)
     const lake = camera.userData.lake
     if (lake) {
       const mobile = camera.aspect < 1
-      p.set(67, -28.64, 94.5)
-      camera.rotation.set(mobile ? 0.318 : 0.301, mobile ? 0.706 : 0.608, 0, 'YXZ')
+      p.set(54.5, -27.6, 87.14)
+      camera.rotation.set(mobile ? 0.325 : 0.321, mobile ? 0.588 : 0.51, 0, 'YXZ')
     }
     const view = [
       p.x,
@@ -150,7 +168,7 @@ async function run() {
       camera.rotation.y,
       canvas.width,
       canvas.height,
-      night.value,
+      lightPhase(),
       document.querySelector('#spell').className,
     ].join()
     const freeFlight = camera.userData.aerial && !lake && !document.body.classList.contains('match')
@@ -195,7 +213,7 @@ async function run() {
       camera.rotation.y,
       canvas.width,
       canvas.height,
-      night.value,
+      lightPhase(),
       document.querySelector('#spell').className,
     ].join()
     animate.lastDraw = time
@@ -220,7 +238,7 @@ async function run() {
       }
       const a = mesh.userData.area
       if (a === 'lakeshore') {
-        mesh.visible = lake || air || (!inside && p.z > 9 && p.z < 104)
+        mesh.visible = lake || air || (!inside && !cellar && !inWing && p.z > 9 && p.z < 104)
         continue
       }
       if (lake) {
@@ -329,10 +347,12 @@ async function run() {
     if (inside) scene.fog.density = 0.012
     else scene.fog.density = p.z > 97 ? 0.00384 : 0.0048
     illumination(sun, ambient, warm, inside, indoors, cellar)
+    if (day.value) scene.fog.density = inside || indoors ? 0.0063 : lake ? 0.00192 : 0.00227
     if (night.value) scene.fog.density = inside || indoors ? 0.011 : lake ? 0.0044 : 0.00397
     if (lake) {
       warm.intensity = 0
-      sun.position.set(-82, 110, 39)
+      if (day.value) sun.position.copy(sunlight).multiplyScalar(200)
+      else sun.position.set(-82, 110, 39)
       sun.target.position.set(0, 0, 0)
       sun.target.updateMatrixWorld()
       renderer.shadowMap.hasCastle = false
@@ -342,21 +362,22 @@ async function run() {
     visibleAreas.clear()
     for (const m of batches) if (m.visible) visibleAreas.add(m.userData.area)
     for (const fn of frames) fn(t, camera)
-    const outsideZone = p.z > 95
+    const outsideZone = p.z > 112
     if (
       !lake &&
       !inside &&
       !inWing &&
       (!renderer.shadowMap.hasCastle ||
         renderer.shadowMap.zone !== outsideZone ||
-        renderer.shadowMap.night !== night.value)
+        renderer.shadowMap.phase !== lightPhase())
     ) {
       renderer.shadowMap.zone = outsideZone
       const z = outsideZone ? 162 : 0
       sun.target.position.set(0, 0, z)
       sun.target.updateMatrixWorld()
-      renderer.shadowMap.night = night.value
-      if (night.value) sun.position.copy(moon).multiplyScalar(206).add(sun.target.position)
+      renderer.shadowMap.phase = lightPhase()
+      if (day.value) sun.position.copy(sunlight).multiplyScalar(201).add(sun.target.position)
+      else if (night.value) sun.position.copy(moon).multiplyScalar(206).add(sun.target.position)
       else sun.position.set(-140, 94, z + 49)
       const w = outsideZone ? 146 : 108
       Object.assign(sun.shadow.camera, { left: -w, right: w, top: w, bottom: -w, far: 395 })

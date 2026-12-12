@@ -1,3 +1,4 @@
+import { watchRooms } from './observatory.js'
 import { T, PI, add, beam, cyl, box, ball, roof, stone, wall, trim, iron, gold } from './world.js'
 import { windowAt, glass, arch } from './art.js'
 
@@ -175,4 +176,5 @@ export function observatory(x, y, z) {
   cyl(trim, x, y + 7.701, z, r + 0.244, 0.392, r + 0.967, 48)
   cyl(iron, x, y + 7.413, z, r + 0.382, 0.145, r + 0.446, 48)
   cyl(iron, x, y + 7.264, z, 0.801, 0.27, 0.945, 24)
+  watchRooms(x, y, z, canopy, towerWindow)
 }

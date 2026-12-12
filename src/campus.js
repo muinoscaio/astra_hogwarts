@@ -1,5 +1,6 @@
 import { northLibrary } from './north.js'
 import { bridgeFootings, station } from './trestle.js'
+import { secretWing } from './secret-library.js'
 import {
   T,
   PI,
@@ -305,7 +306,7 @@ function library(shelf, table, candle) {
   for (let s of S) {
     const X = x + s * 8.91
     box(wall, X, 19.8, -43, 0.46, 11.6, 26)
-    box(wall, x + s * 6.91, 17.5, -64, 0.44, 7, 16)
+    if (s > 0) box(wall, x + s * 6.91, 17.5, -64, 0.44, 7, 16)
     for (let j = 0; j < 5; j++) {
       const Z = -32.6 - j * 5.2
       column(x + s * 5.37, 14, Z, 8.77, 0.213, walnut)
@@ -344,7 +345,9 @@ function library(shelf, table, candle) {
       }
     }
     for (let j = 0; j < 4; j++) {
-      shelf(x + s * 6.15, 14, -58 - j * 3.87, (-s * PI) / 2, 3.68, 5.09)
+      if (s < 0 && (j === 1 || j === 2))
+        shelf(-74.15, 14, j === 1 ? -60.94 : -66.66, PI / 2, 2.053, 4.679)
+      else shelf(x + s * 6.15, 14, -58 - j * 3.87, (-s * PI) / 2, 3.68, 5.09)
       if (j > 0) shelf(x + s * 3.48, 14, -58 - j * 3.87, 0, 3.72, 4.36)
     }
     windowAt(x + 5.98 * s, 19.56, -55.71, 2.76, 8.3, 0, 2)
@@ -376,6 +379,7 @@ function library(shelf, table, candle) {
     chandelier(x, 17.93, -58.68 - j * 5.33, 0.782, 2.74)
   }
   windowAt(x, 17.21, -71.62, 3.45, 5.43, 0, 2)
+  secretWing(shelf)
 }
 function needRoom(roomLife, table) {
   group('need')
@@ -769,12 +773,12 @@ function courtyard() {
   for (let j = 0; j < 5; j++) {
     const X = 57 + j * 6
     arch(X, 0, 17.81, 6, 3, 2.946, 0, 0.242, 0.47)
-    column(X - 3, 0, 17.81, 3.07, 0.32)
+    column(X - 3 + (j === 0 ? 0.51 : 0), 0, 17.81, 3.07, 0.32)
     vault(X, 0, 19.38, 6, 3.17, 3.07, 2.77, plaster, trim)
     box(roof, X, 6.09, 19.38, 6.08, 0.278, 3.79)
     if (j !== 2) {
       arch(X, 0, -7.89, 6, 3, 2.946, 0, 0.242, 0.47)
-      column(X - 3, 0, -7.89, 3.07, 0.32)
+      column(X - 3 + (j === 0 ? 0.51 : 0), 0, -7.89, 3.07, 0.32)
       vault(X, 0, -9.42, 6, 3.17, 3.07, 2.77, plaster, trim)
       box(roof, X, 6.09, -9.42, 6.08, 0.277, 3.79)
     }

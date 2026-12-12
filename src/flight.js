@@ -82,7 +82,7 @@ export function flightsController(p, camera, sound, clear, notice) {
     clear()
     sound.unlock()
     mode(true)
-    Object.assign(p, { x: 42, y: 32, z: 86, yaw: 0.446, pitch: -0.054 })
+    Object.assign(p, { x: 32, y: 32, z: 100, yaw: 0.183, pitch: 0.042 })
     body.classList.add('moving')
     sound.chime()
   }

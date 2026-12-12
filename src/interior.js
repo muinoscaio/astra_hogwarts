@@ -488,7 +488,11 @@ function room(name, kind, x, y, z, w, d, s, k) {
       windowAt(x + w * 0.28 * a, y + 3.45, Z, 2.47, 5, s === 1 ? 0 : PI, kind === 'plants' ? 3 : 2)
     else {
       arch(x + w * 0.3 * a, y, Z, 2.4, 2.97, 1.66, 0, 0.29, 0.4, stone)
-      lamp(x + w * 0.3 * a, y + 1.8, Z + s * 0.45)
+      const lampX = x + w * 0.3 * a
+      box(walnut, lampX, y + 1.751, Z + s * 0.11, 0.305, 0.746, 0.181)
+      beam(brass, [lampX, y + 1.429, Z + s * 0.21], [lampX, y + 1.824, Z + s * 0.608], 0.073)
+      cyl(brass, lampX, y + 1.754, Z + s * 0.608, 0.175, 0.104, 0.253, 16)
+      lamp(lampX, y + 1.8, Z + s * 0.608, 0.873)
     }
     const wallLightZ = name === 'Transfiguration' && a > 0 ? z - 2.38 : z
     lamp(x + a * (w / 2 - 0.77), y + 2.4, wallLightZ)

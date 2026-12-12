@@ -235,7 +235,7 @@ export function crag() {
   g.computeVertexNormals()
   return g
 }
-function ridge(x, y, z, width, length, h, rot) {
+export function ridge(x, y, z, width, length, h, rot) {
   const u = Math.cos(rot),
     v = Math.sin(rot),
     slope = Math.atan2(h, width / 2)

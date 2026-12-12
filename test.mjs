@@ -12,12 +12,21 @@ try {
       contents: `
 import './src/main.js'
 import {checkFlightRoutes} from './flight-routes.mjs'
+import {inspectRooms} from './room-check.mjs'
+import {shelfGate} from './src/secret-library.js'
+import {clearPath} from './src/airspace.js'
 import {inspectWaterfront} from './lakeside-check.mjs'
 import {places,blockers,batches,T} from './src/world.js'
 import {walk,locate} from './src/navigation.js'
 import {flights,advance,grandWalk,onStair,step,project} from './src/grand.js'
 import {stairNodes,quay,pierXs} from './src/lake-route.js'
 import {entries,secretPass} from './src/spells.js'
+window.roomAudit=inspectRooms
+window.secretState=()=>({
+ progress:shelfGate.progress,
+ canWalk:walk(-74.415,-63.8,14)===14,
+ canFly:clearPath(new T.Vector3(-72.139,14.15,-63.8),new T.Vector3(-80.12,14.15,-63.8))
+})
 window.airChecks=checkFlightRoutes
 window.check=()=>{
  const issues=inspectWaterfront(batches,walk)
@@ -139,6 +148,25 @@ window.check=()=>{
 }`,
       resolveDir: process.cwd(),
     },
+    plugins: [
+      {
+        name: 'walk-the-stacks',
+        setup(b) {
+          b.onLoad({ filter: /control\.js$/ }, (a) => ({
+            contents: fs.readFileSync(a.path, 'utf8').replace(
+              'return tick',
+              `
+          window.crossShelf=(n)=>{
+            for(let i=0;i<Math.abs(n);i++)step(p,Math.sign(n)*.05,0,walk)
+            tick(0,currentTime)
+            return p.x
+          }
+          return tick`,
+            ),
+          }))
+        },
+      },
+    ],
     bundle: true,
     minify: true,
     write: false,
@@ -168,6 +196,24 @@ window.check=()=>{
   })
   await p.setContent(src)
   await p.locator('#load').waitFor({ state: 'detached' })
+  const audit = await p.evaluate(() => window.roomAudit())
+  assert.deepEqual(audit, { rooms: 30, intrusions: [] })
+  console.log('Room geometry', audit)
+  const phases = await p.evaluate(() => {
+    const modes = [document.body.dataset.light]
+    for (let i = 0; i < 3; i++) {
+      document.getElementById('hour').click()
+      modes.push(document.body.dataset.light)
+    }
+    return modes
+  })
+  assert.deepEqual(phases, ['day', 'dusk', 'night', 'day'])
+  await p.keyboard.press('i')
+  await p.locator('#equipment').waitFor({ state: 'visible' })
+  assert.equal(await p.locator('#equipment h1').textContent(), 'Nimbus 2000')
+  await p.locator('#fold').click()
+  assert.match(await p.locator('#fold').innerText(), /unfold/i)
+  await p.locator('#equipment .close').click()
   const routes = await p.evaluate(() => window.airChecks())
   console.log('Free flight through the rendered castle', routes)
   assert(routes.samples >= 206)
@@ -175,9 +221,35 @@ window.check=()=>{
   assert.deepEqual(routes.descentProblems, [])
   assert.deepEqual(routes.spawns, [])
   const report = await p.evaluate(() => window.check())
-  assert.equal(report.count, 79)
+  assert.equal(report.count, 80)
   assert.deepEqual(report.issues, [])
   console.log(JSON.stringify(report))
+  await p.keyboard.press('m')
+  await p.getByRole('button', { name: 'Fourth Floor', exact: true }).click()
+  await p.locator('#destinations').getByTitle('Secret Library Wing', { exact: true }).click()
+  await p.waitForFunction(() => document.querySelector('#portal').textContent.includes('silver book'))
+  assert.deepEqual(await p.evaluate(() => window.secretState()), {
+    progress: 0,
+    canWalk: false,
+    canFly: false,
+  })
+  await p.keyboard.press('e')
+  await p.waitForFunction(() => window.secretState().progress === 1)
+  assert.deepEqual(await p.evaluate(() => window.secretState()), {
+    progress: 1,
+    canWalk: true,
+    canFly: true,
+  })
+  assert((await p.evaluate(() => window.crossShelf(-163))) < -80)
+  await p.keyboard.press('e')
+  await p.locator('#midnight').waitFor({ state: 'visible' })
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await p.locator('#leaf').textContent(), 'II / III')
+  await p.screenshot({ path: '/tmp/midnight.jpg', quality: 94 })
+  await p.locator('#midnight .close').click()
+  assert((await p.evaluate(() => window.crossShelf(226))) > -70)
+  assert.equal(await p.locator('#name').textContent(), 'Restricted Section')
+  console.log('Daylight, equipment, secret shelf, atlas and return verified.')
   await p.keyboard.press('j')
   await p.screenshot({ path: '/tmp/journal.jpg' })
   await p.locator('#classes button').nth(1).click()

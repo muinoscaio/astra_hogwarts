@@ -24,6 +24,8 @@ const face = new ExtendedTriangle(),
 // for both the renderer and collision queries, including halfway through a frame.
 export function flightRegion(x, y, z) {
   const eye = y + 1.69
+  if (x < -74.32 && x > -90.18 && z > -71.81 && z < -55.81 && eye > 13.85 && eye < 22.881)
+    return 'library'
   if (eye > 38.6 || eye < -7.1 || z > 24.08 || z < -72.3) return 'outside'
   if (
     x < -40.63 &&
@@ -51,6 +53,8 @@ export function flightShows(area, zone, x, y, z) {
   switch (area) {
     case 'castle':
     case 'clockShell':
+      return zone === 'outside'
+    case 'lakeshore':
       return zone === 'outside'
     case 'cliffs':
       return zone === 'outside' || (zone === 'hall' && y >= 0)
@@ -90,7 +94,7 @@ export function flightShows(area, zone, x, y, z) {
   }
   return true
 }
-const active = (shape) => !shape.owner || shape.owner.visible
+const active = (shape) => !shape.owner || shape.owner.visible || shape.owner.userData.passage
 export function buildAirspace(batches, extras = []) {
   shapes.length = 0
   const register = (mesh, area, owner = null) => {
@@ -100,7 +104,7 @@ export function buildAirspace(batches, extras = []) {
       return
     if (!g.boundingBox) g.computeBoundingBox()
     if (g.boundingBox.isEmpty()) return
-    mesh.updateWorldMatrix(true, false)
+    mesh.updateWorldMatrix(true, false, true)
     const moving = !!owner || area === 'moving'
     const transformed = moving || !mesh.matrixWorld.equals(identity)
     shapes.push({
@@ -132,7 +136,7 @@ function nearby(start, end) {
   for (const s of shapes) {
     if (!active(s)) continue
     if (s.moving) {
-      s.mesh.updateWorldMatrix(true, false)
+      s.mesh.updateWorldMatrix(true, false, true)
       const matrix = s.mesh.matrixWorld
       if (Math.abs(matrix.determinant()) < 0.00001) continue
       s.box.copy(s.mesh.geometry.boundingBox).applyMatrix4(matrix)

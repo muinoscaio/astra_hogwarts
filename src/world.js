@@ -315,11 +315,22 @@ export function finishLights() {
       if (g.region.startsWith('room') && (dist > 490 || Math.abs(p.y - g.y) > 5.3)) continue
       const s = pool[i++]
       s.visible = true
-      s.position.set(g.x, g.y, g.z).lerp(p, Math.min(0.45, (g.size * 0.092) / Math.sqrt(dist)))
+      s.position.set(g.x, g.y, g.z).lerp(p, Math.min(0.45, (g.size * 0.14) / Math.sqrt(dist)))
       s.scale.setScalar(g.size * (1 + 0.04 * Math.sin(t * 4.2 + g.x * 2.7 + g.z)))
       s.material.color.set(g.color)
       s.material.opacity =
-        g.opacity * (camera.userData.lake ? 0.69 : g.region === 'lakeshore' ? 0.29 : 0.48)
+        g.opacity *
+        T.MathUtils.smoothstep(dist, 0.36, 3.24) *
+        (camera.userData.daylight &&
+        ['bridge', 'gate', 'lakeshore', 'eastern', 'western', 'castle', 'gardens', 'pitch'].includes(
+          g.region,
+        )
+          ? 0.071
+          : camera.userData.lake
+            ? 0.69
+            : g.region === 'lakeshore'
+              ? 0.29
+              : 0.48)
     }
     while (i < pool.length) pool[i++].visible = false
     let n = 0
